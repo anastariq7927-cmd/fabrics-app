@@ -1,0 +1,11 @@
+---
+external_ports:
+  # - number: 80
+  #   type: tcp
+  # - number: 443
+  #   type: tcp
+  - number: 22      # DON'T REMOVE THOSE TWO LINES,
+    type: tcp       # YOU WOULD LOSE ACCESS INSTANTLY
+
+allow_ping: false
+...

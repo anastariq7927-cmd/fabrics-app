@@ -1,0 +1,33 @@
+#!/usr/sbin/nft -f
+
+flush ruleset
+
+table inet filter {
+	chain input {
+		type filter hook input priority filter; policy drop;
+
+		# established/related connections
+		ct state {established, related} accept
+
+		# loopback interface
+		iifname "lo" accept
+
+		# ICMP / ping
+        {% if allow_ping %}
+		ip protocol icmp accept
+        {% endif %}
+
+        # Port opening
+        {% for port in external_ports %}
+		{{ port.type }} dport {{ port.number }} accept
+        {% endfor %}
+	}
+
+	chain forward {
+		type filter hook forward priority filter; policy drop;
+	}
+
+	chain output {
+		type filter hook output priority filter; policy accept;
+	}
+}

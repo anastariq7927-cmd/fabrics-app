@@ -1,0 +1,4 @@
+---
+- name: back up FabriCS data
+  ansible.builtin.debug:
+    msg: "TODO, implement data backup"

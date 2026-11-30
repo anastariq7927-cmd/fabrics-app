@@ -1,0 +1,86 @@
+---
+- name: Ensure basic packages are installed
+  ansible.builtin.package:
+    name:
+      - git
+      - curl
+      - vim
+      - unattended-upgrades
+    state: present
+
+- name: Enable unattended-upgrades
+  ansible.builtin.debconf:
+    name: unattended-upgrades
+    question: unattended-upgrades/enable_auto_updates
+    value: "true"
+    vtype: boolean
+
+- name: Ensure users exist and are configured
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    shell: /bin/bash
+    create_home: yes
+    groups: "{{ 'sudo' if item.admin else omit }}"
+    append: yes
+  loop: "{{ users }}"
+
+- name: Set up SSH authorized keys for users
+  ansible.builtin.authorized_key:
+    user: "{{ item.name }}"
+    state: present
+    key: "{{ item.ssh_key }}"
+  loop: "{{ users }}"
+
+- name: Configure passwordless sudo for admin users
+  ansible.builtin.copy:
+    content: "{{ item.name }} ALL=(ALL) NOPASSWD: ALL\n"
+    dest: "/etc/sudoers.d/{{ item.name }}"
+    owner: root
+    group: root
+    mode: '0440'
+  loop: "{{ users }}"
+  when: item.admin
+
+- name: Deploy SSH banner
+  ansible.builtin.copy:
+    src: banner
+    dest: /etc/ssh/banner
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Deploy sshd_config template
+  ansible.builtin.template:
+    src: sshd_config
+    dest: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart sshd
+
+- name: Ensure ssh service is running and enabled
+  ansible.builtin.service:
+    name: ssh
+    state: started
+    enabled: yes
+
+- name: Ensure fail2ban is installed
+  ansible.builtin.package:
+    name: fail2ban
+    state: present
+
+- name: Deploy fail2ban sshd.local configuration
+  ansible.builtin.copy:
+    src: sshd.local
+    dest: /etc/fail2ban/jail.d/sshd.local
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart fail2ban
+
+- name: Ensure fail2ban service is running and enabled
+  ansible.builtin.service:
+    name: fail2ban
+    state: started
+    enabled: yes
+...
