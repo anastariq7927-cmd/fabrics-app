@@ -5,6 +5,7 @@
       - git
       - curl
       - vim
+      - tmux
       - unattended-upgrades
     state: present
 
