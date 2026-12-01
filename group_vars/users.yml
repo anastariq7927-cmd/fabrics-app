@@ -1,7 +1,0 @@
-users:
-  - name: alice
-    ssh_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF... example key alice"
-    admin: true
-  - name: bob
-    ssh_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF... example key bob"
-    admin: false
