@@ -1,0 +1,10 @@
+---
+users:
+  - name: valentin
+    ssh_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBbVRPht947Ydx37uLysLrtX4HU6oWLJm25WT9Z8hQzJ valentin@nixos"
+    admin: true
+    shell: "zsh"
+  - name: felipe
+    ssh_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICAUzlCcMmpz9wietRgtKf/pmoWRDTvxXlfoJhLBgmS5 felip@PC_Felipe"
+    admin: true
+...

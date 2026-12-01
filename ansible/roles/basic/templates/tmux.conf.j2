@@ -1,0 +1,43 @@
+set  -g default-terminal "xterm-256color"
+set  -g base-index      1
+setw -g pane-base-index 1
+set  -g default-shell "{{ '/bin/zsh' if item.shell is defined and item.shell == 'zsh' else '/bin/bash' }}"
+
+set -g status-keys vi
+set -g mode-keys   vi
+
+# rebind main key: C-Space
+unbind C-b
+set -g prefix C-Space
+bind -N "Send the prefix key through to the application" \
+  C-Space send-prefix
+
+set  -g mouse             on
+set  -g focus-events      off
+setw -g aggressive-resize off
+setw -g clock-mode-style  24
+set  -s escape-time       10
+set  -g history-limit     2000
+
+# Splitting panes
+bind | split-window -h
+bind - split-window -v
+bind f resize-pane -Z
+
+# Vim-style pane navigation
+bind h select-pane -L
+bind j select-pane -D
+bind k select-pane -U
+bind l select-pane -R
+
+# Use C-Space C-Space for last window
+bind C-Space last-window
+
+# Re-number windows when one is closed
+set -g renumber-windows on # Keep window numbers contiguous after closing one
+
+# Faster command sequences
+set -s escape-time 10 # Improve responsiveness for Vim/Neovim
+
+# Use vi-style keys in status line
+set -g status-keys vi # Enables familiar vim navigation in command mode
