@@ -1,0 +1,30 @@
+# Lines configured by zsh-newuser-install
+HISTFILE=~/.histfile
+HISTSIZE=10000
+SAVEHIST=10000
+setopt autocd beep extendedglob nomatch notify
+unsetopt beep
+bindkey -v
+# End of lines configured by zsh-newuser-install
+# The following lines were added by compinstall
+zstyle :compinstall filename '/home/valentin/.zshrc'
+
+autoload -Uz compinit
+compinit
+# End of lines configured by compinstall
+
+# Useful options
+setopt interactivecomments
+setopt prompt_subst
+setopt hist_ignore_all_dups
+setopt hist_save_no_dups
+setopt hist_reduce_blanks
+
+# Basic prompt
+PROMPT='%F{cyan}%n@%m%f:%F{blue}%~%f$ '
+
+# Aliases
+alias ll='ls -la --color=auto'
+alias la='ls -A --color=auto'
+alias l='ls -CF --color=auto'
+alias grep='grep --color=auto'

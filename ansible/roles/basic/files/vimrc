@@ -1,0 +1,19 @@
+" Line numbers
+set number
+set relativenumber
+
+" Indentation
+set tabstop=2
+set shiftwidth=2
+set expandtab
+
+" Search
+set ignorecase
+set smartcase
+
+" Mouse
+set mouse=a
+
+" Syntax and colors
+syntax on
+colorscheme industry

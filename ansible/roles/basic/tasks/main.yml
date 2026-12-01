@@ -6,6 +6,7 @@
       - curl
       - vim
       - tmux
+      - zsh
       - unattended-upgrades
     state: present
 
@@ -19,7 +20,7 @@
 - name: Ensure users exist and are configured
   ansible.builtin.user:
     name: "{{ item.name }}"
-    shell: /bin/bash
+    shell: "{{ '/bin/zsh' if item.shell is defined and item.shell == 'zsh' else '/bin/bash' }}" 
     create_home: yes
     groups: "{{ 'sudo' if item.admin else omit }}"
     append: yes
@@ -84,4 +85,32 @@
     name: fail2ban
     state: started
     enabled: yes
+
+- name: Deploy per-user tmux configuration
+  ansible.builtin.template:
+    src: tmux.conf.j2
+    dest: "/home/{{ item.name }}/.tmux.conf"
+    owner: "{{ item.name }}"
+    group: "{{ item.name }}"
+    mode: '0644'
+  loop: "{{ users }}"
+
+- name: Deploy global vim configuration
+  ansible.builtin.copy:
+    src: vimrc
+    dest: /etc/vim/vimrc
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Deploy per-user zshrc configuration
+  ansible.builtin.copy:
+    src: zshrc
+    dest: "/home/{{ item.name }}/.zshrc"
+    owner: "{{ item.name }}"
+    group: "{{ item.name }}"
+    mode: '0644'
+  loop: "{{ users }}"
+  when: item.shell is defined and item.shell == 'zsh'
+
 ...
