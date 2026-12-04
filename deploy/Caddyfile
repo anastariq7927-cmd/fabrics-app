@@ -15,8 +15,14 @@
 	handle /auth/v1/* {
 		reverse_proxy {$SUPABASE_UPSTREAM}
 	}
+	# Uploaded files come from the public: always downloaded, never rendered as a page on this
+	# domain (an .svg or .html with a script would otherwise run with the admin's session).
 	handle /storage/v1/object/sign/* {
-		reverse_proxy {$SUPABASE_UPSTREAM}
+		reverse_proxy {$SUPABASE_UPSTREAM} {
+			header_down Content-Type application/octet-stream
+			header_down Content-Disposition attachment
+			header_down Content-Security-Policy "sandbox; default-src 'none'"
+		}
 	}
 
 	# Frontend: hashed assets are immutable, everything else falls back to index.html (SPA routes).
@@ -28,10 +34,17 @@
 		file_server
 	}
 
+	# Everything the site needs (scripts, styles, fonts, API, admin login) is served from this
+	# domain. img-src also allows https: because news items may point to external images.
+	# The storage block above replaces the CSP with a stricter one for uploaded files.
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
 		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy same-origin
+		?Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self'; connect-src 'self' blob: data:; worker-src 'self' blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
 		-Server
 	}
 }

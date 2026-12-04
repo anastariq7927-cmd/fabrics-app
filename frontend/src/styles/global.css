@@ -1470,3 +1470,41 @@ select.input {
   width: 100%;
   max-width: 420px;
 }
+
+/* ---------- Legal pages ---------- */
+.legal {
+  max-width: 760px;
+}
+.legal__section {
+  margin-bottom: 40px;
+}
+.legal__section h2 {
+  font: 500 26px/1.25 var(--font-display);
+  margin-bottom: 12px;
+}
+.legal__section p,
+.legal__section li {
+  font-size: 17px;
+  line-height: 1.7;
+}
+.legal__section p + p {
+  margin-top: 10px;
+}
+.legal__section ul {
+  padding-left: 20px;
+  margin-bottom: 12px;
+  list-style: disc;
+}
+.legal__section li + li {
+  margin-top: 8px;
+}
+
+/* Short privacy notice under the public forms. */
+.privacy-notice {
+  margin-top: 8px;
+}
+.footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}

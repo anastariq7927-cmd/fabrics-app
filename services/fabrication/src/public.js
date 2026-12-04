@@ -129,9 +129,11 @@ publicRouter.post(
       }
       const safeName = path.basename(file.originalname).replace(/[^\w.-]+/g, '_').slice(-120);
       const filePath = `${id}/${safeName}`;
+      // The browser-declared MIME type is attacker-controlled (an .svg sent as text/html would run
+      // as a page on our domain), so every upload is stored as opaque bytes.
       const { error } = await supabaseService()
         .storage.from(BUCKET)
-        .upload(filePath, file.buffer, { contentType: file.mimetype || 'application/octet-stream', upsert: false });
+        .upload(filePath, file.buffer, { contentType: 'application/octet-stream', upsert: false });
       if (error) throw error;
       fileFields = { file_path: filePath, file_name: safeName, file_size: file.size, file_format: ext };
     }

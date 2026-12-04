@@ -109,6 +109,9 @@ function ContactForm() {
           <FontAwesomeIcon icon={faPaperPlane} />
           {sending ? t('form.sending') : t('form.submit')}
         </button>
+        <p className="muted small privacy-notice">
+          {t('privacy.contactNotice')} <Link to={to('/confidentialite')}>{t('privacy.more')}</Link>
+        </p>
       </div>
     </form>
   );

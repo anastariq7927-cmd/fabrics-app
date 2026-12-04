@@ -59,7 +59,11 @@ export default function Footer() {
         </div>
         <div className="footer__bottom">
           <span>© {new Date().getFullYear()} FabriCS. {t('footer.rights')}</span>
-          <Link to="/admin">{t('footer.admin')}</Link>
+          <span className="footer__legal">
+            <Link to={to('/mentions-legales')}>{t('footer.legal')}</Link>
+            <Link to={to('/confidentialite')}>{t('footer.privacy')}</Link>
+            <Link to="/admin">{t('footer.admin')}</Link>
+          </span>
         </div>
       </div>
     </footer>

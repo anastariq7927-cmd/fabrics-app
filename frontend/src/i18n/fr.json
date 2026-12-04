@@ -128,7 +128,14 @@
     "explore": "Explorer",
     "follow": "Suivre",
     "rights": "Tous droits réservés.",
-    "admin": "Espace admin"
+    "admin": "Espace admin",
+    "legal": "Mentions légales",
+    "privacy": "Confidentialité"
+  },
+  "privacy": {
+    "contactNotice": "Vos données sont utilisées par FabriCS uniquement pour vous répondre et conservées 3 ans. Vous pouvez y accéder, les corriger ou les faire supprimer à tout moment.",
+    "fabNotice": "Vos données et votre fichier servent uniquement à traiter votre demande (devis, fabrication, suivi par e-mail). Fichiers conservés 6 mois et données 3 ans après la clôture. Vous pouvez y accéder, les corriger ou les faire supprimer à tout moment.",
+    "more": "En savoir plus"
   },
   "admin": {
     "title": "Espace admin",

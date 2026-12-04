@@ -129,7 +129,7 @@ upload() {
 start_remote() {
   bold "Subindo os containers no servidor…"
   ensure_network
-  remote"cd '$DEPLOY_PATH' && $SUDO $COMPOSE up -d --build --remove-orphans && $SUDO docker image prune -f >/dev/null"
+  remote "cd '$DEPLOY_PATH' && $SUDO $COMPOSE up -d --build --remove-orphans && $SUDO docker image prune -f >/dev/null"
   ok "Containers no ar"
 }
 

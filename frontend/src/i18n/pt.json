@@ -128,7 +128,14 @@
     "explore": "Explorar",
     "follow": "Seguir",
     "rights": "Todos os direitos reservados.",
-    "admin": "Área admin"
+    "admin": "Área admin",
+    "legal": "Aviso legal",
+    "privacy": "Privacidade"
+  },
+  "privacy": {
+    "contactNotice": "A FabriCS usa seus dados apenas para responder a você e os guarda por 3 anos. Você pode acessá-los, corrigi-los ou pedir que sejam apagados a qualquer momento.",
+    "fabNotice": "Seus dados e seu arquivo servem apenas para atender ao pedido (orçamento, fabricação, acompanhamento por e-mail). Arquivos guardados por 6 meses e dados por 3 anos após o encerramento. Você pode acessá-los, corrigi-los ou pedir que sejam apagados a qualquer momento.",
+    "more": "Saiba mais"
   },
   "admin": {
     "title": "Área admin",

@@ -76,7 +76,10 @@ adminRouter.get(
     );
     let fileUrl = null;
     if (request.file_path) {
-      const { data, error } = await req.db.storage.from(BUCKET).createSignedUrl(request.file_path, 600);
+      // download → Content-Disposition: attachment, so the file is never rendered by the browser.
+      const { data, error } = await req.db.storage
+        .from(BUCKET)
+        .createSignedUrl(request.file_path, 600, { download: request.file_name || true });
       if (!error) fileUrl = toPublicSupabaseUrl(data.signedUrl);
     }
     res.json({ ...request, events, fileUrl });

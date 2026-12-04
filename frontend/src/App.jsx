@@ -9,6 +9,7 @@ import NewsDetail from './pages/NewsDetail';
 import CShell from './pages/CShell';
 import Join from './pages/Join';
 import FabricationTrack from './pages/FabricationTrack';
+import Legal from './pages/Legal';
 import NotFound from './pages/NotFound';
 
 // Admin (and the Supabase auth client it needs) is only downloaded when visiting /admin.
@@ -45,6 +46,8 @@ const pages = (
       }
     />
     <Route path="fabrication/suivi/:token" element={<FabricationTrack />} />
+    <Route path="mentions-legales" element={<Legal page="notice" />} />
+    <Route path="confidentialite" element={<Legal page="privacy" />} />
     <Route path="admin/*" element={<AdminRedirect />} />
     <Route path="*" element={<NotFound />} />
   </>

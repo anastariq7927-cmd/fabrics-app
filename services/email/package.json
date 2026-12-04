@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@fabrics/shared": "*",
-    "nodemailer": "^6.10.0",
-    "zod": "^3.24.2"
+    "nodemailer": "^10.6.3",
+    "zod": "^4.6.7"
   }
 }

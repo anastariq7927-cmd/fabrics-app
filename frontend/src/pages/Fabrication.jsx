@@ -296,7 +296,7 @@ const emptyForm = {
 
 export default function Fabrication() {
   const { t } = useTranslation();
-  const { lang } = useLang();
+  const { lang, to } = useLang();
   const [params, setParams] = useSearchParams();
   const catalog = useApi((signal) => api.fabrication.catalog(lang, { signal }), [lang]);
 
@@ -696,6 +696,9 @@ export default function Fabrication() {
                             <input type="checkbox" checked={form.consentData} onChange={(e) => set('consentData', e.target.checked)} />
                             <span>{t('fab.consentData')}</span>
                           </label>
+                          <p className="muted small privacy-notice">
+                            {t('privacy.fabNotice')} <Link to={to('/confidentialite')} target="_blank">{t('privacy.more')}</Link>
+                          </p>
                         </StepPanel>
                       </div>
 

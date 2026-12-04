@@ -128,7 +128,14 @@
     "explore": "Explore",
     "follow": "Follow",
     "rights": "All rights reserved.",
-    "admin": "Admin"
+    "admin": "Admin",
+    "legal": "Legal notice",
+    "privacy": "Privacy"
+  },
+  "privacy": {
+    "contactNotice": "FabriCS only uses your data to reply to you and keeps it for 3 years. You can access, correct or delete it at any time.",
+    "fabNotice": "Your data and file are only used to handle your request (quote, fabrication, email updates). Files are kept 6 months and data 3 years after closure. You can access, correct or delete them at any time.",
+    "more": "Learn more"
   },
   "admin": {
     "title": "Admin",
