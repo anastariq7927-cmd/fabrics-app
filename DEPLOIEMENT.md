@@ -288,6 +288,8 @@ bash scripts/deploy.sh status
 
 ## Étape 12 — Mettre en place les sauvegardes
 
+> **Méthode recommandée :** `bash scripts/deploy.sh backup` installe des sauvegardes **chiffrées** (restic), envoyées **hors du serveur** et conservées 14 jours. Voir [docs/SECURITE-EXPLOITATION.md](docs/SECURITE-EXPLOITATION.md#3-sauvegardes-chiffrées). Le script ci-dessous (sauvegardes en clair sur le même disque) reste décrit pour mémoire ; ne l'utilisez pas en plus de restic.
+
 **Sur le serveur**, créez le script de sauvegarde :
 
 ```bash
@@ -352,7 +354,8 @@ Toutes ces commandes se lancent depuis le poste de déploiement, à la racine du
 |---|---|
 | Publier une nouvelle version du code | `git pull` puis `bash scripts/deploy.sh` |
 | Appliquer une nouvelle migration de la base | `bash scripts/deploy.sh migrate` |
-| Ajouter un administrateur | `bash scripts/deploy.sh admin email@exemple.org` |
+| Ajouter un administrateur | `bash scripts/deploy.sh admin email@exemple.org` (double authentification demandée à la première connexion) |
+| Installer les sauvegardes chiffrées | `bash scripts/deploy.sh backup` |
 | Voir l'état des conteneurs | `bash scripts/deploy.sh status` |
 | Suivre les journaux d'un service | `bash scripts/deploy.sh logs fabrication` |
 | Ouvrir un terminal sur le serveur | `bash scripts/deploy.sh ssh` |

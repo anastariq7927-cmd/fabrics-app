@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -9,6 +10,45 @@ const rootEnv = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.
 dotenv.config({ path: rootEnv });
 
 export const LOCALES = ['fr', 'en', 'pt'];
+
+// Private Storage bucket holding the design files sent with fabrication requests.
+export const FAB_BUCKET = 'fab-files';
+
+// A person's name: letters (any alphabet), spaces, apostrophes, dots and hyphens. Rejects digits,
+// URLs and markup, so the name cannot carry a phishing link into the emails we send. A dot must be
+// followed by a space or end the name ("J. R. R." yes, "evil.example" no).
+export const PERSON_NAME = /^(?!.*\.[\p{L}\p{M}])[\p{L}\p{M}][\p{L}\p{M}' .\-’]*$/u;
+
+/** Compares two secrets in constant time (false when either is missing). */
+export function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !a || !b) return false;
+  const left = crypto.createHash('sha256').update(a).digest();
+  const right = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(left, right) && a.length === b.length;
+}
+
+/** INTERNAL_TOKEN guards service-to-service calls: refuse to start without a strong one in production. */
+export function internalToken() {
+  const token = process.env.INTERNAL_TOKEN ?? '';
+  if (process.env.NODE_ENV === 'production' && token.length < 32) {
+    throw new Error('INTERNAL_TOKEN must be set to a random value of at least 32 characters');
+  }
+  return token;
+}
+
+/** Escapes LIKE wildcards so user input matches literally in an ilike filter. */
+export function escapeLike(value) {
+  return String(value).replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+/**
+ * Appends an entry to the read audit trail (public.admin_access_log) as the signed-in admin.
+ * The insert runs under RLS, so only admins can write and only as themselves.
+ */
+export async function logAccess(db, actorEmail, action, subject) {
+  const { error } = await db.from('admin_access_log').insert({ actor_email: actorEmail ?? null, action, subject: String(subject).slice(0, 254) });
+  if (error) throw error;
+}
 export const DEFAULT_LOCALE = 'fr';
 
 export class HttpError extends Error {
@@ -100,7 +140,10 @@ export function createService(name) {
       if (status >= 500) console.error(`[${name}]`, err);
       res.status(status).json({ error: status >= 500 ? 'Internal server error' : err.message, details: err.details });
     });
-    return app.listen(port, () => console.log(`[${name}] listening on :${port}`));
+    // Outside Docker the services only listen on this machine: on a shared network (school Wi-Fi)
+    // nobody else can reach the internal services. LISTEN_HOST=0.0.0.0 overrides it.
+    const host = process.env.LISTEN_HOST || (process.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1');
+    return app.listen(port, host, () => console.log(`[${name}] listening on ${host}:${port}`));
   };
 
   return { app, listen };

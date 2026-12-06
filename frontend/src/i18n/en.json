@@ -100,6 +100,9 @@
     "fabHint": "To have a part made or designed, please use the"
   },
   "form": {
+    "captcha": "Anti-bot check",
+    "captchaRequired": "Please complete the anti-bot check before sending.",
+    "nameInvalid": "The name may only contain letters, spaces, apostrophes, dots and hyphens.",
     "name": "Name",
     "email": "Email",
     "intention": "Your intention",
@@ -133,6 +136,7 @@
     "privacy": "Privacy"
   },
   "privacy": {
+    "policyLink": "privacy policy",
     "contactNotice": "FabriCS only uses your data to reply to you and keeps it for 3 years. You can access, correct or delete it at any time.",
     "fabNotice": "Your data and file are only used to handle your request (quote, fabrication, email updates). Files are kept 6 months and data 3 years after closure. You can access, correct or delete them at any time.",
     "more": "Learn more"
@@ -174,7 +178,32 @@
     "markRead": "Mark as read",
     "archive": "Archive",
     "reply": "Reply",
-    "empty": "Nothing here yet."
+    "empty": "Nothing here yet.",
+    "mfa": {
+      "title": "Two-factor authentication",
+      "enrollLead": "Two-factor authentication is mandatory for the admin area. Scan this QR code with an authenticator app (Google Authenticator, Aegis, 1Password…), then enter the 6-digit code.",
+      "qrAlt": "Setup QR code",
+      "secret": "Or enter this key:",
+      "challengeLead": "Enter the 6-digit code shown by your authenticator app.",
+      "code": "6-digit code",
+      "verify": "Verify",
+      "invalid": "Wrong or expired code."
+    },
+    "rgpd": {
+      "tab": "GDPR",
+      "title": "Personal data",
+      "lead": "Access, portability or erasure requests (GDPR art. 15, 17 and 20): find everything about an e-mail address, export it or delete it. Reply to the person within one month. Every action is logged.",
+      "email": "The person’s e-mail address",
+      "search": "Search",
+      "found": "{{messages}} message(s), {{requests}} fabrication request(s).",
+      "export": "Export (JSON)",
+      "erase": "Delete everything",
+      "confirmErase": "Permanently delete all data of {{email}} (messages, requests, files). Type the e-mail address to confirm:",
+      "erased": "Deleted: {{messages}} message(s), {{requests}} request(s), {{files}} file(s).",
+      "deleteRequest": "Permanently delete the request",
+      "confirmDeleteRequest": "Permanently delete request {{reference}}, its history and its file?",
+      "confirmDeleteMessage": "Permanently delete the message from {{name}}?"
+    }
   },
   "notFound": {
     "title": "Page not found.",
@@ -263,7 +292,7 @@
     "notes": "Notes for the team",
     "notesPlaceholder": "What the part is for, mechanical constraints, inserts, critical dimensions…",
     "consentReview": "I understand my request will be reviewed by the FabriCS team within one working day. Nothing is charged before the quote is accepted.",
-    "consentData": "I agree to my file and data being stored to process this request.",
+    "consentData": "I have read the",
     "estimate": "Estimate",
     "estimateTotal": "Estimated total",
     "onQuote": "On quote",

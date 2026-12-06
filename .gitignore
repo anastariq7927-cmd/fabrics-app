@@ -5,3 +5,6 @@ dist/
 !.env.example
 .claude/settings.local.json
 deploy/deploy.env
+# Local SQLite of the old site: never versioned (may hold personal data)
+data/*.db
+data/*.db-*

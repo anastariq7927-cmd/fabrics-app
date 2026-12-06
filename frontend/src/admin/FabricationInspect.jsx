@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -396,7 +396,20 @@ export default function FabricationInspect({ token }) {
   const [modal, setModal] = useState(null);
   const [note, setNote] = useState('');
   const [actionError, setActionError] = useState(null);
+  const navigate = useNavigate();
   const r = state.data;
+
+  // Right to erasure: deletes the request, its history and its file for good.
+  async function remove() {
+    if (!window.confirm(t('admin.rgpd.confirmDeleteRequest', { reference: r.reference }))) return;
+    setActionError(null);
+    try {
+      await api.admin.fabrication.remove(token, r.id);
+      navigate('/admin/fabrication', { replace: true });
+    } catch (err) {
+      setActionError(err.message);
+    }
+  }
 
   async function run(fn) {
     setActionError(null);
@@ -437,6 +450,10 @@ export default function FabricationInspect({ token }) {
                   </button>
                 </>
               )}
+              <button type="button" className="btn btn--ghost btn--sm tone-error" onClick={remove} title={t('admin.rgpd.deleteRequest')}>
+                <FontAwesomeIcon icon={faTrash} />
+                <span className="sr-only">{t('admin.rgpd.deleteRequest')}</span>
+              </button>
             </div>
           </div>
 

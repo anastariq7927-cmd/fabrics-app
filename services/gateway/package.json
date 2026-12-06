@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@fabrics/shared": "*",
+    "altcha-lib": "^2.10.0",
     "cors": "^2.8.5",
     "express-rate-limit": "^7.5.0",
     "helmet": "^8.0.0",

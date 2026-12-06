@@ -18,10 +18,11 @@ ok() { printf '  \033[32m✓\033[0m %s\n' "$*"; }
 warn() { printf '  \033[33m!\033[0m %s\n' "$*"; }
 fail() { printf '  \033[31m✗\033[0m %s\n' "$*" >&2; exit 1; }
 
-# --host: o Vite escuta em 0.0.0.0 em vez de só localhost.
+# --host: o Vite e o gateway escutam em 0.0.0.0 em vez de só localhost (os serviços internos
+# continuam acessíveis só por esta máquina).
 ARGS=()
 for arg in "$@"; do
-  if [ "$arg" = "--host" ]; then export VITE_DEV_HOST=1; else ARGS+=("$arg"); fi
+  if [ "$arg" = "--host" ]; then export VITE_DEV_HOST=1 GATEWAY_LISTEN_HOST=0.0.0.0; else ARGS+=("$arg"); fi
 done
 MODE="${ARGS[0]:-dev}"
 

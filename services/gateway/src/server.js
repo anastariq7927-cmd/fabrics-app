@@ -5,6 +5,7 @@ import rateLimit from 'express-rate-limit';
 import { createProxyMiddleware, fixRequestBody } from 'http-proxy-middleware';
 import { createService, asyncHandler } from '@fabrics/shared';
 import { requireUser, requireAdmin } from './auth.js';
+import { captchaRouter, requireCaptcha } from './captcha.js';
 
 const PORT = Number(process.env.GATEWAY_PORT ?? 4000);
 const CONTENT_URL = process.env.CONTENT_SERVICE_URL ?? 'http://localhost:4001';
@@ -31,7 +32,7 @@ const proxy = (target, pathRewrite) =>
     on: {
       proxyReq: (proxyReq, req) => {
         proxyReq.removeHeader('x-admin-email');
-        if (req.user?.isAdmin) proxyReq.setHeader('x-admin-email', req.user.email);
+        if (req.user?.isAdmin && req.user.mfa) proxyReq.setHeader('x-admin-email', req.user.email);
         // Only re-write bodies express.json() actually consumed (body-parser sets req._body).
         // Uploads (multipart) are left untouched and streamed: fixRequestBody would otherwise see the
         // empty `{}` body-parser leaves behind and replace the file with an empty form whenever the
@@ -48,9 +49,12 @@ const limited = (windowMs, limit) =>
 const contactLimiter = limited(15 * 60 * 1000, 5);
 const fabricationLimiter = limited(60 * 60 * 1000, 10);
 
+const captchaLimiter = limited(15 * 60 * 1000, 60);
+
+app.use('/api/captcha', captchaLimiter, captchaRouter);
 app.use('/api/content', proxy(CONTENT_URL));
-app.post('/api/contact', contactLimiter, proxy(CONTACT_URL, () => '/messages'));
-app.post('/api/fabrication/requests', fabricationLimiter);
+app.post('/api/contact', contactLimiter, requireCaptcha, proxy(CONTACT_URL, () => '/messages'));
+app.post('/api/fabrication/requests', fabricationLimiter, requireCaptcha);
 app.use('/api/fabrication', proxy(FABRICATION_URL));
 app.get('/api/auth/me', requireUser, (req, res) => res.json(req.user));
 app.use('/api/admin/fabrication', requireAdmin, proxy(FABRICATION_URL, (path) => `/admin${path}`));
@@ -76,4 +80,6 @@ app.get(
   }),
 );
 
+// The gateway is the only service other machines may reach in development (./run.sh --host).
+if (process.env.GATEWAY_LISTEN_HOST && !process.env.LISTEN_HOST) process.env.LISTEN_HOST = process.env.GATEWAY_LISTEN_HOST;
 listen(PORT);

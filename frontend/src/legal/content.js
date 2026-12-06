@@ -19,7 +19,7 @@ export const ORG = {
     phone: TODO,
   },
   emailProvider: TODO, // company that sends our emails (SMTP)
-  updatedAt: '2026-12-04',
+  updatedAt: '2026-12-06',
 };
 
 const o = ORG;
@@ -79,11 +79,11 @@ export const LEGAL = {
         {
           h: 'Durées de conservation',
           list: [
-            'Messages du formulaire « Rejoindre » : 3 ans après le dernier échange.',
-            'Demandes de fabrication : 3 ans après la clôture (livraison ou refus), puis anonymisation à des fins statistiques.',
+            'Messages du formulaire « Rejoindre » : 3 ans après leur réception.',
+            'Demandes de fabrication : 3 ans après la clôture (livraison ou refus), puis anonymisation à des fins statistiques. Une demande sans activité pendant 1 an est considérée comme close.',
             'Fichiers de conception : 6 mois après la clôture de la demande.',
             'Lien de suivi : désactivé 6 mois après la clôture.',
-            'Sauvegardes : 14 jours.',
+            'Sauvegardes (chiffrées, stockées dans l’Union européenne) : 14 jours.',
           ],
         },
         {
@@ -96,13 +96,13 @@ export const LEGAL = {
         {
           h: 'Cookies',
           p: [
-            'Ce site n’utilise aucun cookie publicitaire ni outil de mesure d’audience. Il mémorise seulement votre langue dans votre navigateur et, pour l’équipe, la session de connexion à l’espace admin. Ces éléments sont strictement nécessaires et ne requièrent pas de consentement.',
+            'Ce site n’utilise aucun cookie publicitaire ni outil de mesure d’audience. Il mémorise seulement votre langue dans votre navigateur et, pour l’équipe, la session de connexion à l’espace admin. Ces éléments sont strictement nécessaires et ne requièrent pas de consentement. La vérification anti-robot des formulaires est un petit calcul effectué par votre navigateur : elle n’utilise ni cookie ni service tiers.',
           ],
         },
         {
           h: 'Sécurité',
           p: [
-            'Connexions chiffrées (HTTPS), accès aux données réservé à l’équipe, fichiers stockés dans un espace privé et partagés uniquement par liens temporaires, sauvegardes régulières.',
+            'Connexions chiffrées (HTTPS), accès aux données réservé à l’équipe avec double authentification, consultations journalisées, fichiers stockés dans un espace privé et partagés uniquement par liens temporaires, sauvegardes chiffrées hors du serveur.',
           ],
         },
       ],
@@ -158,11 +158,11 @@ export const LEGAL = {
         {
           h: 'Retention periods',
           list: [
-            '“Join us” form messages: 3 years after the last exchange.',
-            'Fabrication requests: 3 years after closure (delivery or refusal), then anonymised for statistics.',
+            '“Join us” form messages: 3 years after they are received.',
+            'Fabrication requests: 3 years after closure (delivery or refusal), then anonymised for statistics. A request with no activity for 1 year is considered closed.',
             'Design files: 6 months after the request is closed.',
             'Tracking link: disabled 6 months after closure.',
-            'Backups: 14 days.',
+            'Backups (encrypted, stored in the European Union): 14 days.',
           ],
         },
         {
@@ -175,12 +175,12 @@ export const LEGAL = {
         {
           h: 'Cookies',
           p: [
-            'This site uses no advertising cookies or analytics. It only stores your language in your browser and, for the team, the admin login session. Both are strictly necessary and need no consent.',
+            'This site uses no advertising cookies or analytics. It only stores your language in your browser and, for the team, the admin login session. Both are strictly necessary and need no consent. The anti-bot check on the forms is a small computation done by your browser: it uses no cookie and no third-party service.',
           ],
         },
         {
           h: 'Security',
-          p: ['Encrypted connections (HTTPS), data access restricted to the team, files kept in private storage and shared only through temporary links, regular backups.'],
+          p: ['Encrypted connections (HTTPS), data access restricted to the team with two-factor authentication, access logged, files kept in private storage and shared only through temporary links, encrypted off-site backups.'],
         },
       ],
     },
@@ -235,11 +235,11 @@ export const LEGAL = {
         {
           h: 'Prazos de conservação',
           list: [
-            'Mensagens do formulário “Participar”: 3 anos após o último contato.',
-            'Pedidos de fabricação: 3 anos após o encerramento (entrega ou recusa), depois anonimizados para estatísticas.',
+            'Mensagens do formulário “Participar”: 3 anos após o recebimento.',
+            'Pedidos de fabricação: 3 anos após o encerramento (entrega ou recusa), depois anonimizados para estatísticas. Um pedido sem atividade por 1 ano é considerado encerrado.',
             'Arquivos de projeto: 6 meses após o encerramento do pedido.',
             'Link de acompanhamento: desativado 6 meses após o encerramento.',
-            'Backups: 14 dias.',
+            'Backups (criptografados, guardados na União Europeia): 14 dias.',
           ],
         },
         {
@@ -252,12 +252,12 @@ export const LEGAL = {
         {
           h: 'Cookies',
           p: [
-            'Este site não usa cookies publicitários nem ferramentas de medição de audiência. Ele só guarda seu idioma no navegador e, para a equipe, a sessão de login da área admin. Ambos são estritamente necessários e dispensam consentimento.',
+            'Este site não usa cookies publicitários nem ferramentas de medição de audiência. Ele só guarda seu idioma no navegador e, para a equipe, a sessão de login da área admin. Ambos são estritamente necessários e dispensam consentimento. A verificação anti-robô dos formulários é um pequeno cálculo feito pelo seu navegador: não usa cookie nem serviço de terceiros.',
           ],
         },
         {
           h: 'Segurança',
-          p: ['Conexões criptografadas (HTTPS), acesso aos dados restrito à equipe, arquivos guardados em espaço privado e compartilhados apenas por links temporários, backups regulares.'],
+          p: ['Conexões criptografadas (HTTPS), acesso aos dados restrito à equipe com autenticação em dois fatores, consultas registradas, arquivos guardados em espaço privado e compartilhados apenas por links temporários, backups criptografados fora do servidor.'],
         },
       ],
     },

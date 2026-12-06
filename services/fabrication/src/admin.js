@@ -2,7 +2,15 @@
 // RLS (private.is_admin()) stays the final guard.
 import { Router } from 'express';
 import { z } from 'zod';
-import { asyncHandler, validate, supabaseAsUser, bearerToken, HttpError, toPublicSupabaseUrl } from '@fabrics/shared';
+import {
+  asyncHandler,
+  validate,
+  supabaseAsUser,
+  bearerToken,
+  HttpError,
+  toPublicSupabaseUrl,
+  logAccess,
+} from '@fabrics/shared';
 import { loadCatalog } from './catalog.js';
 import { quoteTotals } from './pricing.js';
 import { notifyClient } from './notify.js';
@@ -71,6 +79,7 @@ adminRouter.get(
   '/requests/:id',
   asyncHandler(async (req, res) => {
     const request = await loadRequest(req.db, req.params.id);
+    await logAccess(req.db, req.headers['x-admin-email'], 'view_request', request.id);
     const events = check(
       await req.db.from('fab_request_events').select('*').eq('request_id', request.id).order('created_at', { ascending: false }),
     );
@@ -150,6 +159,21 @@ adminRouter.post(
     const staff_notes = [request.staff_notes, req.body.note].filter(Boolean).join('\n');
     check(await req.db.from('fab_requests').update({ staff_notes }).eq('id', request.id).select('id').maybeSingle());
     await addEvent(req.db, request.id, 'note', req.body.note, false, req.actor);
+    res.status(204).end();
+  }),
+);
+
+// Right to erasure for one request: the design file, then the row (events cascade).
+adminRouter.delete(
+  '/requests/:id',
+  asyncHandler(async (req, res) => {
+    const request = await loadRequest(req.db, req.params.id);
+    if (request.file_path) {
+      const { error } = await req.db.storage.from(BUCKET).remove([request.file_path]);
+      if (error) throw error;
+    }
+    check(await req.db.from('fab_requests').delete().eq('id', request.id).select('id').maybeSingle());
+    await logAccess(req.db, req.headers['x-admin-email'], 'delete_request', request.reference);
     res.status(204).end();
   }),
 );

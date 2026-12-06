@@ -28,6 +28,9 @@ services:
     <<: *supabase-net
     image: caddy:2.8-alpine
     restart: unless-stopped
+    logging:
+      driver: local
+      options: { max-size: 10m, max-file: "3" }
     depends_on: [gateway]
     environment:
       # Empty or missing DOMAIN → plain HTTP on :80 (Caddy's own {$VAR:default} ignores empty values).

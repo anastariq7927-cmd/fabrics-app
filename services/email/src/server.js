@@ -2,10 +2,12 @@
 // Internal only — callers must send the shared INTERNAL_TOKEN.
 import nodemailer from 'nodemailer';
 import { z } from 'zod';
-import { createService, validate, asyncHandler, HttpError } from '@fabrics/shared';
+import { createService, validate, asyncHandler, HttpError, internalToken, safeEqual } from '@fabrics/shared';
 
 const PORT = Number(process.env.EMAIL_PORT ?? 4003);
 const { app, listen } = createService('email');
+// Fails closed: without a token configured, every call is refused (never "undefined === undefined").
+const INTERNAL_TOKEN = internalToken();
 
 const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 
@@ -42,7 +44,7 @@ function logUnsent({ to, replyTo, subject, text }) {
 }
 
 app.use('/send', (req, _res, next) => {
-  if (req.headers['x-internal-token'] !== process.env.INTERNAL_TOKEN) {
+  if (!safeEqual(req.headers['x-internal-token'], INTERNAL_TOKEN)) {
     return next(new HttpError(401, 'Unauthorized'));
   }
   next();

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faBoxArchive, faEnvelopeOpen, faReply } from '@fortawesome/free-solid-svg-icons';
+import { faBoxArchive, faEnvelopeOpen, faReply, faTrash } from '@fortawesome/free-solid-svg-icons';
 import { api } from '../api/client';
 import { useApi } from '../hooks/useApi';
 import { LoadState } from '../components/Blocks';
@@ -15,6 +15,13 @@ export default function MessagesAdmin({ token }) {
 
   async function setStatus(msg, status) {
     await api.admin.updateMessage(token, msg.id, status);
+    state.retry();
+  }
+
+  // Right to erasure: the message is deleted for good (archiving keeps it).
+  async function remove(msg) {
+    if (!window.confirm(t('admin.rgpd.confirmDeleteMessage', { name: msg.name }))) return;
+    await api.admin.deleteMessage(token, msg.id);
     state.retry();
   }
 
@@ -61,6 +68,9 @@ export default function MessagesAdmin({ token }) {
                     <FontAwesomeIcon icon={faBoxArchive} />
                   </button>
                 )}
+                <button type="button" className="btn btn--ghost btn--sm tone-error" onClick={() => remove(msg)} title={t('admin.delete')}>
+                  <FontAwesomeIcon icon={faTrash} />
+                </button>
               </div>
             </div>
           ))}

@@ -3,6 +3,10 @@
 x-service: &service
   env_file: .env
   restart: unless-stopped
+  # Logs can hold IP addresses and error details: rotate them (3 × 10 MB per service).
+  logging: &logging
+    driver: local
+    options: { max-size: 10m, max-file: "3" }
   environment: &service-env
     CONTENT_SERVICE_URL: http://content:4001
     CONTACT_SERVICE_URL: http://contact:4002

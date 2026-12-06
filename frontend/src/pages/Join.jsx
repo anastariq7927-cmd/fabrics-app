@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -15,6 +15,7 @@ import { useLang } from '../hooks/useLang';
 import { api } from '../api/client';
 import Reveal from '../components/Reveal';
 import { PageHead } from '../components/Blocks';
+import Captcha from '../components/Captcha';
 import { SOCIAL } from '../components/Footer';
 
 const INTENTIONS = ['construire', 'apprendre', 'transmettre', 'rayonner', 'autre'];
@@ -27,6 +28,9 @@ function ContactForm() {
   const empty = { name: '', email: '', intention: INTENTIONS.includes(preset) ? preset : 'construire', message: '', website: '' };
   const [form, setForm] = useState(empty);
   const [status, setStatus] = useState({ state: 'idle' });
+  // undefined: captcha not solved yet; null: no captcha on this server; string: solution.
+  const [captcha, setCaptcha] = useState(undefined);
+  const captchaRef = useRef(null);
 
   const update = (e) => setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
 
@@ -35,13 +39,20 @@ function ContactForm() {
     if (form.message.trim().length < 10) {
       return setStatus({ state: 'error', message: t('form.messageTooShort') });
     }
+    if (captcha === undefined) return setStatus({ state: 'error', message: t('form.captchaRequired') });
     setStatus({ state: 'sending' });
     try {
-      await api.sendMessage({ ...form, locale: lang });
+      await api.sendMessage({ ...form, locale: lang }, captcha);
       setForm(empty);
       setStatus({ state: 'success' });
     } catch (err) {
-      setStatus({ state: 'error', message: err.status === 429 ? t('form.rateLimited') : t('form.error') });
+      const nameError = err.body?.details?.name;
+      setStatus({
+        state: 'error',
+        message: err.status === 429 ? t('form.rateLimited') : nameError ? t('form.nameInvalid') : t('form.error'),
+      });
+    } finally {
+      captchaRef.current?.reset();
     }
   }
 
@@ -88,6 +99,7 @@ function ContactForm() {
           onChange={update}
         />
       </div>
+      <Captcha ref={captchaRef} onChange={setCaptcha} />
       {/* Honeypot for bots */}
       <input className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.website} onChange={update} />
 

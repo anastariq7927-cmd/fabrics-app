@@ -100,6 +100,9 @@
     "fabHint": "Para fabricar ou projetar uma peça, use de preferência o"
   },
   "form": {
+    "captcha": "Verificação anti-robô",
+    "captchaRequired": "Conclua a verificação anti-robô antes de enviar.",
+    "nameInvalid": "O nome só pode conter letras, espaços, apóstrofos, pontos e hífens.",
     "name": "Nome",
     "email": "Email",
     "intention": "Sua intenção",
@@ -133,6 +136,7 @@
     "privacy": "Privacidade"
   },
   "privacy": {
+    "policyLink": "política de privacidade",
     "contactNotice": "A FabriCS usa seus dados apenas para responder a você e os guarda por 3 anos. Você pode acessá-los, corrigi-los ou pedir que sejam apagados a qualquer momento.",
     "fabNotice": "Seus dados e seu arquivo servem apenas para atender ao pedido (orçamento, fabricação, acompanhamento por e-mail). Arquivos guardados por 6 meses e dados por 3 anos após o encerramento. Você pode acessá-los, corrigi-los ou pedir que sejam apagados a qualquer momento.",
     "more": "Saiba mais"
@@ -174,7 +178,32 @@
     "markRead": "Marcar como lida",
     "archive": "Arquivar",
     "reply": "Responder",
-    "empty": "Nada por aqui ainda."
+    "empty": "Nada por aqui ainda.",
+    "mfa": {
+      "title": "Autenticação em dois fatores",
+      "enrollLead": "A autenticação em dois fatores é obrigatória na área admin. Escaneie este QR code com um aplicativo autenticador (Google Authenticator, Aegis, 1Password…) e digite o código de 6 dígitos.",
+      "qrAlt": "QR code de configuração",
+      "secret": "Ou digite esta chave:",
+      "challengeLead": "Digite o código de 6 dígitos mostrado pelo seu aplicativo autenticador.",
+      "code": "Código de 6 dígitos",
+      "verify": "Verificar",
+      "invalid": "Código incorreto ou expirado."
+    },
+    "rgpd": {
+      "tab": "RGPD",
+      "title": "Dados pessoais",
+      "lead": "Pedidos de acesso, portabilidade ou apagamento (RGPD, art. 15, 17 e 20): encontre tudo sobre um endereço de e-mail, exporte ou apague. Responda à pessoa em até um mês. Cada ação fica registrada.",
+      "email": "E-mail da pessoa",
+      "search": "Buscar",
+      "found": "{{messages}} mensagem(ns), {{requests}} pedido(s) de fabricação.",
+      "export": "Exportar (JSON)",
+      "erase": "Apagar tudo",
+      "confirmErase": "Apagar definitivamente todos os dados de {{email}} (mensagens, pedidos, arquivos). Digite o e-mail para confirmar:",
+      "erased": "Apagado: {{messages}} mensagem(ns), {{requests}} pedido(s), {{files}} arquivo(s).",
+      "deleteRequest": "Apagar definitivamente o pedido",
+      "confirmDeleteRequest": "Apagar definitivamente o pedido {{reference}}, seu histórico e seu arquivo?",
+      "confirmDeleteMessage": "Apagar definitivamente a mensagem de {{name}}?"
+    }
   },
   "notFound": {
     "title": "Página não encontrada.",
@@ -263,7 +292,7 @@
     "notes": "Observações para a equipe",
     "notesPlaceholder": "Para que serve a peça, esforços mecânicos, insertos, medidas críticas…",
     "consentReview": "Entendo que meu pedido será analisado pela equipe FabriCS em até 1 dia útil. Nada é cobrado antes de aceitar o orçamento.",
-    "consentData": "Aceito o armazenamento do meu arquivo e dos meus dados para o processamento do pedido.",
+    "consentData": "Li a",
     "estimate": "Estimativa",
     "estimateTotal": "Total estimado",
     "onQuote": "Sob orçamento",

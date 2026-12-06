@@ -3,6 +3,11 @@
 Nova versão do site da [FabriCS](https://fabrics.rezo-rm.fr), associação de engenheiros de Metz.
 Front-end em **Vite + React (JSX)** com visual inspirado na Apple, ícones **Font Awesome**, banco **Postgres no Supabase** e backend em **microserviços Node/Express que conversam por HTTP**. O site existe em francês, inglês e português.
 
+> Documentação completa de arquitetura e manutenção, em três idiomas:
+> [Português](docs/PT/ARQUITETURA.md) ([PDF](docs/PT/latex/fabrics-documentacao.pdf)) ·
+> [Français](docs/FR/ARCHITECTURE.md) ([PDF](docs/FR/latex/fabrics-documentation.pdf)) ·
+> [English](docs/EN/ARCHITECTURE.md) ([PDF](docs/EN/latex/fabrics-documentation.pdf))
+
 ## Arquitetura
 
 ```

@@ -234,7 +234,7 @@ Strict-Transport-Security "max-age=31536000; includeSubDomains"
 ## 5. Plano de ação priorizado
 
 ### Antes de colocar em produção (bloqueante)
-> **Status (04/12/2026):** itens 1 a 5 implementados. Falta preencher os campos `[À COMPLÉTER]` em `frontend/src/legal/content.js` e validar o Caddyfile no servidor.
+> **Status (06/12/2026):** itens 1 a 5 implementados; Caddyfile validado com a imagem `caddy:2.8`. Falta preencher os campos `[À COMPLÉTER]` em `frontend/src/legal/content.js`.
 
 1. **S1**: `contentType` fixo, `createSignedUrl(..., { download })`, cabeçalhos `sandbox` no Caddy.
 2. **S2**: `npm audit fix` e testes.
@@ -243,6 +243,8 @@ Strict-Transport-Security "max-age=31536000; includeSubDomains"
 5. **S6**: CSP + `frame-ancestors`.
 
 ### Primeiro mês
+> **Status (06/12/2026):** itens 6 a 11 implementados e testados de ponta a ponta numa pilha Supabase local (migration `20261206000007`, job de purga em `services/fabrication/src/retention.js`, aba admin *RGPD*, MFA obrigatório verificado também pela RLS, captcha ALTCHA sem terceiros, documentos em `docs/rgpd/`). Os documentos RGPD têm campos `[À COMPLÉTER]` (responsável, DPAs assinados).
+
 6. **R2**: migration de retenção + cron de purga (banco e Storage).
 7. **R3**: política de `delete` em `contact_messages`, rotas de apagamento e exportação, procedimento escrito.
 8. **R4**: corrigir a base legal e o texto das caixas de seleção.
@@ -251,6 +253,8 @@ Strict-Transport-Security "max-age=31536000; includeSubDomains"
 11. **R6**: registro de tratamentos, lista de subcontratantes e DPAs, procedimento de violação.
 
 ### Primeiro trimestre
+> **Status (06/12/2026):** S5 pronto em script (`bash scripts/deploy.sh backup`, restic), ainda não executado no servidor. S7, rotação de logs, usuário `deploy`, token interno forte e limites diários feitos. Adiados e documentados em [SECURITE-EXPLOITATION.md](SECURITE-EXPLOITATION.md) §6: papéis Postgres por serviço (S9), antivírus nos arquivos, dupla confirmação do e-mail, branch `main`.
+
 12. **S5**: backups criptografados fora do servidor (UE) e teste de restauração.
 13. **S7–S14**: endurecimentos de menor gravidade.
 14. Processo: revisar `public.admins` a cada troca de diretoria; Dependabot; refazer esta auditoria uma vez por ano.

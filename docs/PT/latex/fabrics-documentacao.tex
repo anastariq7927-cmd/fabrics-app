@@ -1,0 +1,618 @@
+% FabriCS 2.0 — Documentação técnica geral (arquitetura, segurança, RGPD, operação, manutenção)
+% Compilar: latexmk -pdf fabrics-documentacao.tex   (ou pdflatex duas vezes)
+\documentclass[11pt,a4paper]{report}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazilian]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,shapes.geometric,calc,backgrounds}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- cores e estilo ----------
+\definecolor{fab}{HTML}{8A1538}
+\definecolor{fabsoft}{HTML}{F6E9EE}
+\definecolor{ink}{HTML}{1F1F24}
+\definecolor{muted}{HTML}{6B6B76}
+\definecolor{okgreen}{HTML}{1E7B4A}
+\definecolor{warn}{HTML}{B26A00}
+\definecolor{codebg}{HTML}{F5F5F7}
+
+\hypersetup{colorlinks=true,linkcolor=fab,urlcolor=fab,citecolor=fab}
+\titleformat{\chapter}[hang]{\Huge\bfseries\color{fab}}{\thechapter}{0.6em}{}
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\Large\bfseries\color{ink}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{ink}}{\thesubsection}{0.6em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}FabriCS 2.0 --- Documentação técnica}
+\fancyhead[R]{\small\color{muted}\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  frame=single, rulecolor=\color{codebg},
+  breaklines=true, columns=fullflexible,
+  keepspaces=true, showstringspaces=false,
+  xleftmargin=4pt, xrightmargin=4pt,
+  literate={á}{{\'a}}1 {à}{{\`a}}1 {ã}{{\~a}}1 {â}{{\^a}}1 {é}{{\'e}}1 {ê}{{\^e}}1
+           {í}{{\'i}}1 {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1 {ú}{{\'u}}1 {ç}{{\c c}}1
+           {É}{{\'E}}1 {Ç}{{\c C}}1
+}
+
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newtcolorbox{nota}[1][Atenção]{colback=fabsoft,colframe=fab,fonttitle=\bfseries,title=#1,arc=2pt,boxrule=0.6pt}
+\newtcolorbox{dica}[1][Dica]{colback=okgreen!6,colframe=okgreen,fonttitle=\bfseries,title=#1,arc=2pt,boxrule=0.6pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt plus 1pt}
+
+\tikzset{
+  box/.style={draw=fab,fill=white,rounded corners=3pt,minimum height=9mm,minimum width=26mm,align=center,font=\small},
+  svc/.style={box,fill=fabsoft},
+  ext/.style={box,draw=muted,fill=codebg},
+  db/.style={cylinder,shape border rotate=90,aspect=0.18,draw=fab,fill=fabsoft,minimum height=13mm,minimum width=24mm,align=center,font=\small},
+  arr/.style={-{Stealth[length=2.2mm]},thick,color=ink},
+  darr/.style={arr,dashed,color=muted},
+  lbl/.style={font=\scriptsize,color=muted,fill=white,inner sep=1pt},
+}
+
+\begin{document}
+
+% ======================================================================
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+{\color{fab}\rule{\linewidth}{1.2pt}}\\[1.2cm]
+{\fontsize{34}{40}\selectfont\bfseries\color{fab} FabriCS 2.0\par}
+\vspace{0.6cm}
+{\LARGE Documentação técnica geral\par}
+\vspace{0.4cm}
+{\large Arquitetura, segurança, RGPD, operação e manutenção\par}
+\vspace{1.2cm}
+{\color{fab}\rule{\linewidth}{1.2pt}}\\[2.5cm]
+\begin{minipage}{0.78\linewidth}\centering\color{muted}
+Site da associação de fabricação dos alunos da CentraleSupélec (Metz).\\
+Front-end Vite + React, microserviços Node/Express, Supabase (PostgreSQL) self-hosted.
+\end{minipage}
+\vfill
+{\large Versão de 6 de dezembro de 2026 --- branch \code{deployServer}\par}
+\vspace{0.4cm}
+{\small\color{muted} Documento derivado de \code{docs/PT/ARQUITETURA.md}, \code{docs/AUDIT-RGPD-SECURITE.md}\\ e \code{docs/SECURITE-EXPLOITATION.md}. Em caso de divergência, o código faz fé.\par}
+\end{titlepage}
+
+\tableofcontents
+
+% ======================================================================
+\chapter{Introdução}
+
+\section{Contexto}
+A FabriCS é a associação de fabricação (impressão 3D, corte laser, CAD, eletrônica) dos alunos da CentraleSupélec, campus de Metz. A versão 2.0 do site substitui o antigo site Express + SQLite (branch \code{main}) por uma aplicação em três idiomas (francês, inglês e português) com três funções:
+
+\begin{enumerate}
+  \item \textbf{Vitrine}: serviços, notícias, projeto CShell, parceiros.
+  \item \textbf{Contato e adesão} (\code{/rejoindre}): formulário que grava a mensagem e avisa a equipe.
+  \item \textbf{Pedidos de fabricação} (\code{/fabrication}): envio de arquivo, estimativa instantânea, acompanhamento por link secreto e back office para triagem, orçamento e mudança de status.
+\end{enumerate}
+
+\section{Objetivo deste documento}
+Permitir que uma pessoa que nunca viu o código consiga \emph{entender}, \emph{operar} e \emph{reparar} o sistema: onde está cada responsabilidade, por que as escolhas foram feitas, que cuidados de segurança e de RGPD não podem ser quebrados e como fazer as mudanças mais comuns.
+
+\section{Pilha técnica}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Camada} & \textbf{Tecnologia} \\
+\midrule
+Front-end & Vite 6, React 19 (JSX), React Router 7, i18next, three.js, Font Awesome, widget ALTCHA \\
+Back-end & Node 22, Express 4, zod 4, http-proxy-middleware, helmet, express-rate-limit, multer, nodemailer \\
+Dados & PostgreSQL via Supabase (Auth, PostgREST, Storage), RLS em todas as tabelas \\
+Produção & Docker Compose, Caddy 2.8 (HTTPS automático), Supabase self-hosted, restic \\
+Repositório & Monorepo npm workspaces: \code{frontend}, \code{packages/*}, \code{services/*} \\
+\bottomrule
+\end{tabularx}
+
+\section{Princípios de projeto}
+\begin{itemize}
+  \item \textbf{O navegador só fala com o gateway} (\code{/api}). Exceções: login admin (Supabase Auth) e download por link assinado.
+  \item \textbf{A base é a última barreira}: as rotas admin consultam a base \emph{como o usuário} e a RLS decide.
+  \item \textbf{Um único serviço fala SMTP} (\code{email}); credenciais só em variáveis de ambiente.
+  \item \textbf{Schema só por migration} versionada em \code{supabase/migrations/}.
+  \item \textbf{Regras de negócio autoritativas no servidor}; o front apenas espelha para a pré-visualização.
+  \item \textbf{Dados pessoais têm prazo}: purga diária automática.
+\end{itemize}
+
+% ======================================================================
+\chapter{Arquitetura}
+
+\section{Visão de produção}
+
+\begin{figure}[h]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \node[ext,minimum width=22mm] (browser) at (0,0.6) {Navegador};
+  \node[box,minimum height=34mm,minimum width=24mm] (caddy) at (3.4,0.6) {\textbf{Caddy}\\(web)\\[2pt]HTTPS, CSP,\\cabeçalhos};
+  \node[svc] (gw) at (7.2,1.8) {\textbf{gateway}\\:4000};
+  \node[ext] (static) at (7.2,-0.6) {Front buildado\\\code{/srv}};
+  \node[svc] (content) at (11,3.0) {content :4001};
+  \node[svc] (contact) at (11,1.8) {contact :4002};
+  \node[svc] (fab) at (11,0.6) {fabrication :4004};
+  \node[svc] (email) at (11,-1.2) {email :4003};
+  \node[db] (supa) at (15,1.8) {Supabase\\Postgres,\\Auth, Storage};
+  \node[ext] (smtp) at (15,-1.2) {SMTP};
+
+  \draw[arr] (browser) -- node[lbl,above]{443} (caddy);
+  \draw[arr] (caddy.east |- gw) -- node[lbl,above]{\code{/api/*}} (gw);
+  \draw[arr] (caddy.east |- static) -- node[lbl,above]{resto} (static);
+  \draw[arr] (gw.east) -- (content.west);
+  \draw[arr] (gw.east) -- (contact.west);
+  \draw[arr] (gw.east) -- (fab.west);
+  \draw[darr] (fab.south) -- node[lbl,right,align=left]{contact e fabrication\\\code{INTERNAL\_TOKEN}} (email.north);
+  \draw[arr] (email) -- (smtp);
+  \draw[arr] (content.east) -- (supa);
+  \draw[arr] (contact.east) -- (supa);
+  \draw[arr] (fab.east) -- (supa);
+  \draw[darr] (caddy.south) |- (17,-2.6) |- node[lbl,pos=0.25,right,align=left]{\code{/auth/v1}\\\code{/storage/v1/}\\\code{object/sign}} (supa.east);
+\end{tikzpicture}}
+\caption{Fluxo em produção. Só o Caddy publica portas (80/443).}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Redes Docker}: \code{default} (todos os serviços e o Caddy) e a rede externa \code{fabrics\_net}, compartilhada com a pilha Supabase (\code{supabase-api:8000}, o Kong). O serviço \code{email} não entra nela.
+  \item \textbf{PostgreSQL e Kong} escutam apenas em \code{127.0.0.1} do servidor.
+  \item \code{SUPABASE\_URL} é o endereço interno; \code{SUPABASE\_PUBLIC\_URL} o público. A função \code{toPublicSupabaseUrl()} reescreve os links assinados entregues ao navegador.
+\end{itemize}
+
+\section{Visão de desenvolvimento}
+\begin{itemize}
+  \item \code{npm run dev} sobe os cinco serviços e o Vite (\code{:5173}) com \code{concurrently}.
+  \item Um único \code{.env} na raiz é lido por todos (\code{packages/shared} e \code{envDir: '..'} no Vite).
+  \item Fora do Docker, os serviços escutam só em \code{127.0.0.1}; \code{./run.sh --host} expõe apenas o Vite e o gateway.
+  \item Sem \code{SMTP\_HOST}, o serviço \code{email} apenas imprime as mensagens no console.
+\end{itemize}
+
+\section{Mapa do repositório}
+\begin{lstlisting}
+frontend/src/   api/client.js  lib/supabase.js  i18n/  pages/  admin/
+                fabrication/  components/  legal/content.js  styles/
+packages/shared/          código comum dos serviços (@fabrics/shared)
+services/gateway|content|contact|email|fabrication/   + Dockerfile único
+supabase/migrations/      schema, RLS, seed, evoluções
+deploy/                   Caddyfile, supabase/, backup/, deploy.env.example
+scripts/                  deploy.sh, start.sh, test.sh
+docker-compose.yml        5 serviços;  docker-compose.prod.yml: + Caddy, redes
+docs/                     PT/, FR/, EN/ (esta documentação), auditoria, RGPD
+\end{lstlisting}
+
+% ======================================================================
+\chapter{Componentes}
+
+\section{Pacote compartilhado \texttt{@fabrics/shared}}
+Mudanças aqui afetam todos os serviços.
+
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Export} & \textbf{Função} \\
+\midrule
+\code{createService(name)} & App Express com \code{/health}, JSON 1 MB, erros padronizados \code{\{error, details\}}, \code{listen} no host certo \\
+\code{supabaseService()} & Chave \code{service\_role} (ignora a RLS): só escritas anônimas e jobs \\
+\code{supabasePublic()} & Chave pública (sujeita à RLS) \\
+\code{supabaseAsUser(token)} & Age como o admin logado: a RLS decide \\
+\code{validate(schema, source)} & Middleware zod (corpo em \code{req.body}, query em \code{req.validated}) \\
+\code{HttpError}, \code{asyncHandler} & Erros HTTP e captura de promessas \\
+\code{PERSON\_NAME} & Regex de nome: letras de qualquer alfabeto, sem dígitos, URL nem HTML \\
+\code{safeEqual}, \code{internalToken()} & Comparação em tempo constante; token interno $\geq$ 32 caracteres em produção \\
+\code{escapeLike} & Escapa \code{\%}, \code{\_} e \code{\textbackslash} em filtros \code{ilike} \\
+\code{logAccess(...)} & Grava em \code{admin\_access\_log} como o admin \\
+\code{FAB\_BUCKET}, \code{LOCALES}, \code{t()} & Constantes e textos \code{\{fr,en,pt\}} \\
+\bottomrule
+\end{tabularx}
+
+\section{gateway (\texttt{:4000})}
+Único serviço acessível pelo navegador.
+
+\begin{tabularx}{\linewidth}{@{}p{0.43\linewidth}p{0.17\linewidth}L@{}}
+\toprule
+\textbf{Rota} & \textbf{Destino} & \textbf{Proteções} \\
+\midrule
+\code{/api/captcha[/challenge]} & local & 60 req / 15 min \\
+\code{/api/content/*} & content & --- \\
+\code{POST /api/contact} & contact & 5 req / 15 min por IP, captcha \\
+\code{POST /api/fabrication/requests} & fabrication & 10 req / h por IP, captcha \\
+\code{/api/fabrication/*} & fabrication & --- \\
+\code{GET /api/auth/me} & local & JWT válido \\
+\code{/api/admin/fabrication/*} & fabrication & admin + MFA (aal2) \\
+\code{/api/admin/*} & content & admin + MFA (aal2) \\
+\code{GET /api/health} & todos & --- \\
+\bottomrule
+\end{tabularx}
+
+\begin{itemize}
+  \item \textbf{auth.js}: valida o JWT no Supabase, consulta \code{public.admins}, lê o claim \code{aal}. O e-mail do admin segue em \code{x-admin-email} (sempre removido se vier do cliente).
+  \item \textbf{captcha.js}: ALTCHA (prova de trabalho PBKDF2, sem cookie nem terceiro). Anti-replay em memória; desafios expiram em 10 minutos.
+  \item \textbf{Proxy}: o corpo JSON é reescrito só se o body-parser o leu; uploads multipart passam em stream.
+  \item Limites por IP ativos só com \code{NODE\_ENV=production}.
+\end{itemize}
+
+\section{content (\texttt{:4001})}
+Conteúdo público já traduzido (\code{intentions}, \code{news}, \code{projects}, \code{partners}); CRUD admin de notícias; caixa de mensagens (status, exclusão); exportação e apagamento RGPD por e-mail (\code{/admin/data-subject}).
+
+\section{contact (\texttt{:4002})}
+\code{POST /messages}: zod, nome, honeypot \code{website}, teto global diário, gravação em \code{contact\_messages} e aviso à equipe pelo serviço \code{email}. Uma falha de e-mail não derruba o pedido.
+
+\section{email (\texttt{:4003})}
+\code{POST /send} protegido por \code{x-internal-token}. Único ponto com credenciais SMTP.
+
+\section{fabrication (\texttt{:4004})}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\code{public.js} & Catálogo, envio de pedido (multipart), acompanhamento por token \\
+\code{admin.js} & Fila, detalhe com link assinado, orçamento, status, notas, exclusão \\
+\code{pricing.js} & Fonte da verdade do preço (\code{estimate}, \code{quoteTotals}, \code{tierFor}) --- testado \\
+\code{catalog.js} & Serviços, materiais e configurações \\
+\code{notify.js} & E-mails ao cliente (3 idiomas) e à equipe \\
+\code{retention.js} & Purga diária RGPD (arquivos e função SQL) \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Regra de faixa tarifária}
+\begin{lstlisting}
+etudiant_cotisant                          -> etudiant    (desconto de aluno)
+qualquer perfil exceto empresa + associativo -> association
+demais casos                               -> externe
+\end{lstlisting}
+O desconto de cada faixa e a taxa fixa ficam em \code{fab\_settings}; o preço dos materiais em \code{fab\_materials}.
+
+% ======================================================================
+\chapter{Banco de dados}
+
+\section{Migrations}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Migration} & \textbf{Conteúdo} \\
+\midrule
+\code{20261022000001\_schema} & Conteúdo, \code{contact\_messages}, \code{admins}, trigger \code{touch\_updated\_at} \\
+\code{20261022000002\_rls} & \code{private.is\_admin()}, RLS e políticas \\
+\code{20261022000003\_seed} & Textos do site em 3 idiomas \\
+\code{20261022000004\_fabrication} & Catálogo, pedidos, eventos, bucket privado \code{fab-files} (50 MB) \\
+\code{20261030000005\_\ldots} & Link de pagamento HelloAsso padrão \\
+\code{20261124000006\_\ldots} & Perfil, enquadramento do projeto, serviço ``conseil'' \\
+\code{20261206000007\_rgpd\_\ldots} & Prazos, \code{admin\_access\_log}, MFA na RLS, exclusões, purga \\
+\bottomrule
+\end{tabularx}
+
+\section{Modelo de dados}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=8mm and 12mm, every node/.style={font=\small}]
+  \node[svc] (svc) {fab\_services};
+  \node[svc,right=of svc] (mat) {fab\_materials};
+  \node[svc,below=of svc] (req) {\textbf{fab\_requests}};
+  \node[svc,below=of req] (ev) {fab\_request\_events};
+  \node[ext,right=of req] (st) {storage.objects\\bucket fab-files};
+  \node[svc,left=of req] (set) {fab\_settings\\(linha única)};
+  \node[svc,right=of mat,xshift=6mm] (cm) {contact\_messages};
+  \node[svc,below=of cm] (adm) {admins};
+  \node[ext,below=of adm] (users) {auth.users};
+  \node[svc,below=of users] (log) {admin\_access\_log};
+  \draw[arr] (mat) -- node[lbl,above]{n:1} (svc);
+  \draw[arr] (req) -- node[lbl,left]{n:1} (svc);
+  \draw[arr] (req) -- node[lbl,above,sloped]{n:1} (mat);
+  \draw[arr] (ev) -- node[lbl,left]{n:1} (req);
+  \draw[darr] (req) -- node[lbl,above]{file\_path} (st);
+  \draw[darr] (set) -- node[lbl,above]{preços} (req);
+  \draw[arr] (adm) -- node[lbl,right]{1:1} (users);
+\end{tikzpicture}
+\caption{Principais tabelas (o conteúdo público --- \code{news}, \code{intentions}, \code{projects}, \code{partners} --- foi omitido).}
+\end{figure}
+
+\paragraph{fab\_requests.} \code{reference} (\code{FAB-AAAA-NNNN}); \code{tracking\_token} (48 hexadecimais, segredo do link); \code{tier} calculado no servidor; \code{profile} e \code{project\_frame}; dados do arquivo e da análise 3D (\code{bbox}, \code{volume\_cm3}, \code{triangles}, \code{watertight}); \code{estimate\_eur}; \code{quote} (jsonb); \code{payment\_url}; \code{staff\_notes}; \code{status}; \code{closed\_at}, \code{file\_purged\_at}, \code{anonymized\_at}.
+
+\section{Segurança na base}
+\begin{itemize}
+  \item RLS em todas as tabelas; leitura pública apenas do conteúdo publicado e do catálogo.
+  \item \code{private.is\_admin()}: usuário em \code{public.admins} \textbf{e} sessão \code{aal2}. Sem MFA, nada é visível, nem pelo PostgREST direto.
+  \item \code{admin\_access\_log}: inserção só como si mesmo; sem atualização nem exclusão.
+  \item \code{purge\_expired\_personal\_data()}: executável só por \code{service\_role}.
+\end{itemize}
+
+% ======================================================================
+\chapter{Fluxos principais}
+
+\section{Pedido de fabricação}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=5mm]
+  \node[box,minimum width=152mm] (a) {1. Navegador: análise 3D com three.js (volume, dimensões, malha fechada) e estimativa ao vivo};
+  \node[box,minimum width=152mm,below=of a] (b) {2. Captcha ALTCHA resolvido no navegador; envio multipart (\code{data} JSON + \code{file})};
+  \node[svc,minimum width=152mm,below=of b] (c) {3. gateway: limite por IP, verificação do captcha (anti-replay), proxy em stream};
+  \node[svc,minimum width=152mm,below=of c] (d) {4. fabrication: arquivo temporário, validação zod, teto diário, faixa, formatos aceitos};
+  \node[svc,minimum width=152mm,below=of d] (e) {5. Storage como \code{application/octet-stream}; estimativa recalculada; insert + evento};
+  \node[box,minimum width=152mm,below=of e] (f) {6. E-mails (cliente e equipe); resposta \code{\{reference, token, estimate\}}};
+  \foreach \x/\y in {a/b,b/c,c/d,d/e,e/f} \draw[arr] (\x) -- (\y);
+\end{tikzpicture}
+\caption{Envio de um pedido de fabricação.}
+\end{figure}
+
+\section{Ciclo de status}
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[node distance=6mm and 7mm, every node/.style={font=\small}]
+  \node[svc,minimum width=18mm] (s) {submitted};
+  \node[svc,minimum width=18mm,right=of s] (r) {in\_review};
+  \node[svc,minimum width=18mm,above=10mm of r] (n) {needs\_info};
+  \node[svc,minimum width=18mm,right=of r] (q) {quoted};
+  \node[svc,minimum width=18mm,right=of q] (p) {paid};
+  \node[svc,minimum width=18mm,below=of p] (ip) {in\_production};
+  \node[svc,minimum width=18mm,left=of ip] (rd) {ready};
+  \node[svc,minimum width=18mm,left=of rd,fill=okgreen!15,draw=okgreen] (dv) {delivered};
+  \node[svc,minimum width=18mm,below=10mm of s,fill=warn!15,draw=warn] (rj) {rejected};
+  \draw[arr] (s) -- (r); \draw[arr] ([xshift=-3mm]r.north) -- ([xshift=-3mm]n.south); \draw[arr] ([xshift=3mm]n.south) -- ([xshift=3mm]r.north);
+  \draw[arr] (r) -- (q); \draw[arr] (q) -- (p); \draw[arr] (p) -- (ip);
+  \draw[arr] (ip) -- (rd); \draw[arr] (rd) -- (dv);
+  \draw[darr] (s) -- node[lbl,right=1mm]{de qualquer status} (rj);
+\end{tikzpicture}
+\caption{Fluxo habitual. O serviço não impõe a ordem. Em verde e laranja, estados finais (preenchem \code{closed\_at}).}
+\end{figure}
+
+\begin{itemize}
+  \item E-mail ao cliente em \code{submitted}, \code{quoted}, \code{needs\_info}, \code{rejected} e \code{ready}.
+  \item \code{needs\_info} e \code{rejected} exigem mensagem.
+  \item O pagamento é manual (link HelloAsso no orçamento, a equipe marca \code{paid}).
+\end{itemize}
+
+\section{Mensagem de contato}
+\code{Join.jsx} $\to$ \code{POST /api/contact} com \code{x-altcha} $\to$ gateway (limite, captcha) $\to$ contact (zod, nome, honeypot, teto diário, insert) $\to$ email (assíncrono) $\to$ \code{201}.
+
+\section{Login admin com MFA}
+Senha (sessão \code{aal1}) $\to$ \code{/api/auth/me} devolve \code{mfa: false} $\to$ cadastro TOTP com QR code (primeira vez) ou desafio $\to$ sessão \code{aal2} $\to$ back office.
+
+% ======================================================================
+\chapter{Front-end}
+\begin{itemize}
+  \item \textbf{Rotas por idioma}: \code{/:lang/...} com \code{fr}, \code{en}, \code{pt}; \code{/} redireciona conforme \code{localStorage} ou o navegador.
+  \item \textbf{Páginas}: Home, \code{services}, \code{actualites[/:slug]}, \code{projets/cshell}, \code{rejoindre}, \code{fabrication}, \code{fabrication/suivi/:token}, \code{mentions-legales}, \code{confidentialite}.
+  \item \textbf{Admin} (\code{/admin/*}, carregado sob demanda): \code{news}, \code{messages}, \code{fabrication}, \code{fabrication/:id}, \code{rgpd}.
+  \item \textbf{Textos}: interface em \code{i18n/*.json}; conteúdo vindo da API; textos legais em \code{legal/content.js}.
+  \item \textbf{API}: todas as chamadas em \code{api/client.js}.
+  \item \textbf{Captcha}: \code{components/Captcha.jsx} carrega o widget e o worker PBKDF2 pelo Vite (compatível com \code{worker-src 'self'}).
+  \item \textbf{CSP}: sem script inline nem CDN; fontes auto-hospedadas.
+\end{itemize}
+
+% ======================================================================
+\chapter{Segurança}
+
+\section{Defesa em profundidade}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\textbf{Camada} & \textbf{Medidas} \\
+\midrule
+Borda (Caddy) & HTTPS + HSTS, CSP estrita, \code{X-Frame-Options DENY}, \code{nosniff}, Permissions-Policy, COOP; downloads forçados com \code{sandbox} \\
+Gateway & helmet, CORS restrito, limites por IP, captcha ALTCHA com anti-replay, verificação JWT + MFA \\
+Serviços & Validação zod, regex de nome, honeypot, tetos diários, \code{octet-stream} em todo arquivo, arquivos temporários apagados \\
+Interno & \code{INTERNAL\_TOKEN} forte e comparação em tempo constante; escuta em \code{127.0.0.1} fora do Docker \\
+Base & RLS em tudo, \code{is\_admin()} com \code{aal2}, log de auditoria imutável \\
+Servidor & Usuário \code{deploy}, SSH por chave, firewall 22/80/443, rotação de logs, backups cifrados fora do servidor \\
+\bottomrule
+\end{tabularx}
+
+\section{Estado da auditoria}
+Todos os itens bloqueantes (S1 XSS por arquivo, S2 dependências, R1 informação, R5 Google Fonts, S6 cabeçalhos) e do primeiro mês (R2 prazos, R3 direitos, R4 base legal, S3 MFA, S4 abuso de formulários, R6 documentação) estão implementados e testados (35 verificações de ponta a ponta numa pilha Supabase local, 14 testes unitários, \code{npm audit} sem vulnerabilidades, Caddyfile e scripts validados).
+
+\begin{nota}[Ainda não feito]
+\begin{itemize}
+  \item Papéis Postgres por serviço (hoje todos usam \code{service\_role}).
+  \item Antivírus nos arquivos enviados; dupla confirmação do e-mail.
+  \item Backups restic: script pronto, ainda não executado no servidor.
+  \item Campos \code{[À COMPLÉTER]} dos textos legais e dos documentos RGPD.
+\end{itemize}
+\end{nota}
+
+% ======================================================================
+\chapter{Conformidade RGPD}
+
+\section{Tratamentos}
+\begin{tabularx}{\linewidth}{@{}lL L@{}}
+\toprule
+\textbf{Tratamento} & \textbf{Dados} & \textbf{Base legal} \\
+\midrule
+Contato / adesão & Nome, e-mail, intenção, mensagem & Interesse legítimo (responder) \\
+Pedidos de fabricação & Identidade, contato, perfil, arquivo, parâmetros & Medidas pré-contratuais e contrato \\
+Contas admin & E-mail, fator TOTP, log de acessos & Interesse legítimo (segurança) \\
+\bottomrule
+\end{tabularx}
+
+\section{Prazos de conservação}
+\begin{tabularx}{\linewidth}{@{}lL l@{}}
+\toprule
+\textbf{Dado} & \textbf{Prazo} & \textbf{Implementação} \\
+\midrule
+Mensagens de contato & 3 anos após o recebimento & SQL \\
+Arquivos de fabricação & 6 meses após o fechamento & \code{retention.js} \\
+Link de acompanhamento & desativado 6 meses após o fechamento & \code{public.js} \\
+Pedido abandonado & fechado após 1 ano sem atividade & SQL \\
+Pedido fechado & anonimizado 3 anos após o fechamento & SQL \\
+Log de auditoria & 1 ano & SQL \\
+Backups & 14 dias & restic \\
+\bottomrule
+\end{tabularx}
+
+\begin{nota}
+Mudar um prazo exige mudar também \code{frontend/src/legal/content.js} e \code{docs/rgpd/registre-des-traitements.md}.
+\end{nota}
+
+\section{Direitos das pessoas}
+Aba \code{/admin/rgpd}: busca por e-mail, exportação JSON, apagamento total (confirmação redigitando o e-mail). Cada ação é registrada. Procedimento: \code{docs/rgpd/procedure-droits-des-personnes.md}.
+
+\section{Documentos obrigatórios}
+\code{docs/rgpd/}: registro de tratamentos (art. 30), subcontratantes (art. 28), procedimento de direitos, procedimento de violação de dados (art. 33--34, notificação à CNIL em 72 h).
+
+% ======================================================================
+\chapter{Configuração}
+Arquivo único \code{.env} na raiz (modelo \code{.env.example}). Em produção, \code{.env.production} (local, não versionado) vira \code{.env} no servidor; os segredos do Supabase ficam em \code{.env.supabase}.
+
+\begin{longtable}{@{}p{0.42\linewidth}p{0.53\linewidth}@{}}
+\toprule
+\textbf{Variável} & \textbf{Uso} \\
+\midrule\endhead
+\code{SUPABASE\_URL}, \code{SUPABASE\_PUBLISHABLE\_KEY}, \code{SUPABASE\_SERVICE\_ROLE\_KEY} & Acesso dos serviços ao Supabase \\
+\code{SUPABASE\_PUBLIC\_URL} & URL pública dos links assinados \\
+\code{*\_PORT}, \code{*\_SERVICE\_URL} & Portas e endereços internos \\
+\code{PUBLIC\_SITE\_URL}, \code{CORS\_ORIGINS} & Links nos e-mails, origens permitidas \\
+\code{INTERNAL\_TOKEN} & Segredo serviço $\to$ email ($\geq$ 32 caracteres) \\
+\code{LISTEN\_HOST}, \code{GATEWAY\_LISTEN\_HOST} & Interface de escuta \\
+\code{ALTCHA\_HMAC\_KEY} & Chave do captcha (vazia = desligado) \\
+\code{CONTACT\_DAILY\_LIMIT}, \code{FAB\_DAILY\_LIMIT} & Tetos globais por 24 h \\
+\code{RETENTION\_JOB} & \code{on}/\code{off} para a purga \\
+\code{SMTP\_*}, \code{MAIL\_FROM}, \code{MAIL\_TO} & E-mail \\
+\code{VITE\_*} & Front --- \textbf{públicas}, embutidas no build \\
+\bottomrule
+\end{longtable}
+
+% ======================================================================
+\chapter{Desenvolvimento, testes e deploy}
+
+\section{Comandos do dia a dia}
+\begin{lstlisting}
+npm install && cp .env.example .env     # primeira vez
+npm run dev                             # 5 serviços + Vite
+npm test                                # testes unitários
+npm run build                           # build do front
+bash scripts/test.sh [--write]          # unitários + build + smoke tests
+npm audit --omit=dev                    # deve dar 0 vulnerabilidades
+\end{lstlisting}
+
+\begin{dica}[Mudanças de schema]
+Teste numa pilha Supabase local (\code{npx supabase start} numa pasta de teste com as migrations copiadas). Nunca aplique migrations de teste no projeto de nuvem.
+\end{dica}
+
+\section{Deploy (\texttt{scripts/deploy.sh})}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+\code{setup} & Instala Docker, rotação de logs, prepara a pasta \\
+\code{supabase [update]} & Instala ou atualiza a pilha Supabase self-hosted \\
+\code{migrate} & Aplica as migrations por túnel SSH \\
+\code{admin EMAIL} & Cria ou promove um admin (MFA no primeiro login) \\
+\code{backup} & Backups restic diários, cifrados, fora do servidor (UE) \\
+\textit{(sem argumento)} & Build, envio, \code{docker compose up}, checagem de saúde \\
+\code{status}, \code{logs}, \code{down}, \code{ssh} & Operação \\
+\bottomrule
+\end{tabularx}
+
+\noindent Servidor novo: \code{setup} $\to$ \code{supabase} $\to$ \code{migrate} $\to$ \code{admin} $\to$ deploy $\to$ \code{backup}.
+
+% ======================================================================
+\chapter{Guia de manutenção}
+
+\section{Adicionar uma rota pública}
+Rota no serviço (\code{validate}, \code{HttpError}) $\to$ proteções no gateway \emph{antes} do proxy genérico, se necessário $\to$ função em \code{api/client.js} $\to$ teste.
+
+\section{Adicionar uma rota admin}
+Use \code{req.db} (age como o admin). Se tocar dados pessoais, chame \code{logAccess} e acrescente a ação ao \code{check} de \code{admin\_access\_log} por migration. Se a RLS bloquear, crie a política --- nunca contorne com \code{supabaseService()}.
+
+\section{Mudar o schema}
+Nova migration (nunca editar uma aplicada), RLS e políticas em toda tabela nova, teste local, \code{deploy.sh migrate}. Dado pessoal novo: prazo, exportação e apagamento, registro de tratamentos, política de confidentialité.
+
+\section{Mudar preços}
+Dados em \code{fab\_materials} e \code{fab\_settings}; regras em \code{services/fabrication/src/pricing.js} \textbf{e} no espelho \code{frontend/src/fabrication/pricing.js}; \code{npm test}.
+
+\section{Adicionar um status}
+Enum \code{fab\_status} (migration), \code{STATUSES} e \code{CLIENT\_EMAIL} em \code{admin.js}, textos em \code{notify.js}, rótulos no front; estado final $\Rightarrow$ trigger \code{fab\_requests\_track\_closure}.
+
+\section{Adicionar um idioma}
+\code{LOCALES}, novo \code{i18n/<código>.json}, colunas jsonb (migration), \code{legal/content.js}, \code{notify.js}.
+
+\section{Adicionar um microserviço}
+\code{services/<nome>} com \code{createService}; entrada nos dois \code{docker-compose}; proxy no gateway; script \code{dev}; \code{/api/health}.
+
+% ======================================================================
+\chapter{Decisões, dívida técnica e diagnóstico}
+
+\section{Decisões de arquitetura}
+\begin{tabularx}{\linewidth}{@{}p{0.27\linewidth}LL@{}}
+\toprule
+\textbf{Decisão} & \textbf{Por quê} & \textbf{Custo} \\
+\midrule
+Microserviços HTTP & Divisão clara; SMTP isolado & Mais processos \\
+Gateway único & CORS, limites, auth e captcha num só lugar & Ponto único de falha \\
+Supabase self-hosted & Auth, RLS e Storage prontos; dados na UE & Pilha pesada; atualizar 2$\times$/ano \\
+RLS como barreira final & Bug no serviço não vaza dados & Políticas para cada tabela \\
+MFA verificado na base & Senha vazada não basta & Procedimento de reset \\
+ALTCHA self-hosted & Sem cookie nem terceiro & Menos robusto que soluções comerciais \\
+Análise 3D no navegador & Instantânea, sem carga no servidor & Estimativa confia no cliente (orçamento é manual) \\
+Arquivos \code{octet-stream} & Impede XSS por arquivo & Sem pré-visualização de SVG \\
+\bottomrule
+\end{tabularx}
+
+\section{Dívida técnica}
+\begin{itemize}
+  \item Anti-replay do captcha e limites por IP em memória: mover para a base ou Redis se houver várias instâncias do gateway.
+  \item Testes de integração automatizados contra uma base local.
+  \item Papéis Postgres por serviço, antivírus, dupla confirmação do e-mail.
+  \item Branch \code{main} (site antigo) não auditada: não implantar.
+\end{itemize}
+
+\section{Diagnóstico rápido}
+\begin{tabularx}{\linewidth}{@{}p{0.36\linewidth}L@{}}
+\toprule
+\textbf{Sintoma} & \textbf{Onde olhar} \\
+\midrule
+\code{/api/health} 503 & Serviço \code{down}: \code{deploy.sh logs <svc>} \\
+MFA em loop & Fator não verificado (\code{auth.mfa\_factors}); relógio do celular \\
+Admin sem dados & Sessão sem \code{aal2} ou usuário fora de \code{public.admins} \\
+\code{Captcha required} & \code{ALTCHA\_HMAC\_KEY}, CSP bloqueando o worker \\
+Upload em 504 & Proxy reescrevendo o multipart \\
+Download não abre & \code{SUPABASE\_PUBLIC\_URL}, rota do Caddy \\
+E-mails não chegam & Log do \code{email}; \code{INTERNAL\_TOKEN} igual em todos \\
+429 nos formulários & Limites por IP ou tetos diários \\
+Acompanhamento 404 & Pedido fechado há mais de 6 meses (esperado) \\
+\bottomrule
+\end{tabularx}
+
+% ======================================================================
+\appendix
+\chapter{Glossário}
+\begin{description}[style=nextline,leftmargin=2.6cm]
+  \item[aal1 / aal2] Nível de autenticação do Supabase: só senha / senha + MFA.
+  \item[RLS] Row Level Security, políticas do Postgres por linha.
+  \item[service\_role] Chave do Supabase que ignora a RLS (só no servidor).
+  \item[Tier] Faixa tarifária: \code{etudiant}, \code{association}, \code{externe}.
+  \item[Cotisant] Aluno que pagou a cotização da associação.
+  \item[Tracking token] Segredo do link de acompanhamento de um pedido.
+  \item[Honeypot] Campo invisível; preenchido, denuncia um robô.
+  \item[ALTCHA] Captcha por prova de trabalho, sem cookie.
+  \item[Kong] Gateway de API da pilha Supabase (\code{supabase-api:8000}).
+  \item[restic] Ferramenta de backup cifrado e deduplicado.
+\end{description}
+
+\chapter{Documentos relacionados}
+\begin{itemize}
+  \item \code{README.md} --- visão rápida e como rodar.
+  \item \code{docs/PT/ARQUITETURA.md} --- versão Markdown deste documento (também em \code{FR/} e \code{EN/}).
+  \item \code{DEPLOIEMENT.md}, \code{SERVEUR.md} --- deploy e servidor.
+  \item \code{docs/SECURITE-EXPLOITATION.md} --- operação segura.
+  \item \code{docs/AUDIT-RGPD-SECURITE.md} (e \code{.fr.md}) --- auditoria.
+  \item \code{docs/rgpd/} --- registro, subcontratantes, procedimentos.
+\end{itemize}
+
+\end{document}

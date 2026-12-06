@@ -1,4 +1,7 @@
 // Client/team emails for the fabrication workflow, sent through the email service over HTTP.
+import { internalToken } from '@fabrics/shared';
+
+const INTERNAL_TOKEN = internalToken();
 const EMAIL_URL = process.env.EMAIL_SERVICE_URL ?? 'http://localhost:4003';
 const SITE_URL = (process.env.PUBLIC_SITE_URL ?? 'http://localhost:5173').replace(/\/$/, '');
 
@@ -40,7 +43,7 @@ const COPY = {
 async function send(body) {
   const res = await fetch(`${EMAIL_URL}/send`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-internal-token': process.env.INTERNAL_TOKEN ?? '' },
+    headers: { 'content-type': 'application/json', 'x-internal-token': INTERNAL_TOKEN },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(5000),
   });

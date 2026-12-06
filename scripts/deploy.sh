@@ -5,6 +5,7 @@
 #   bash scripts/deploy.sh supabase  # installs/updates the local Supabase stack (PostgreSQL) + migrations
 #   bash scripts/deploy.sh migrate   # applies supabase/migrations to the server's database
 #   bash scripts/deploy.sh admin EMAIL # creates (or promotes) an admin account
+#   bash scripts/deploy.sh backup    # installs the daily encrypted off-site backup (restic)
 #   bash scripts/deploy.sh           # build the frontend, upload, (re)start everything, check health
 #   bash scripts/deploy.sh status    # container status on the server
 #   bash scripts/deploy.sh logs [svc]# follow logs (e.g. logs fabrication)
@@ -93,6 +94,13 @@ prepare_prod_env() {
     [ -n "$(env_value "$PROD_ENV" "$var")" ] || missing+=("$var")
   done
   [ ${#missing[@]} -eq 0 ] || fail "Preencha em $PROD_ENV: ${missing[*]}"
+  [ "$(env_value "$PROD_ENV" INTERNAL_TOKEN | tr -d '\n' | wc -c)" -ge 32 ] ||
+    fail "INTERNAL_TOKEN em $PROD_ENV precisa de pelo menos 32 caracteres aleatórios (os serviços não sobem sem isso)."
+  # Self-hosted captcha (ALTCHA) on the public forms: its signing key is generated once.
+  if [ -z "$(env_value "$PROD_ENV" ALTCHA_HMAC_KEY)" ]; then
+    set_env "$PROD_ENV" ALTCHA_HMAC_KEY "$(rand_hex 32)"
+    ok "ALTCHA_HMAC_KEY gerada em $PROD_ENV"
+  fi
   [ "$(env_value "$PROD_ENV" VITE_API_URL)" = "/api" ] || warn "VITE_API_URL em $PROD_ENV não é /api (o Caddy serve a API no mesmo domínio)."
   [ "$(env_value "$PROD_ENV" DOMAIN)" = "$DOMAIN" ] || warn "DOMAIN em $PROD_ENV difere de $CONFIG."
   ok "$PROD_ENV completo"
@@ -320,12 +328,13 @@ link_prod_env() {
 
 create_admin() { # create_admin EMAIL — the password is asked here and sent over stdin only
   local email="${1:-}" password password2 code
-  [[ "$email" =~ ^[^@\'[:space:]]+@[^@\'[:space:]]+$ ]] || fail "Uso: bash scripts/deploy.sh admin email@exemplo.com"
+  # Strict pattern: the address ends up in SQL below, so nothing but plain e-mail characters.
+  [[ "$email" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || fail "Uso: bash scripts/deploy.sh admin email@exemplo.com"
   email="$(printf '%s' "$email" | tr '[:upper:]' '[:lower:]')"
-  read -rsp "  Senha para $email (mín. 8 caracteres): " password && printf '\n'
+  read -rsp "  Senha para $email (mín. 12 caracteres): " password && printf '\n'
   read -rsp "  Repita a senha: " password2 && printf '\n'
   [ "$password" = "$password2" ] || fail "As senhas não conferem."
-  [ ${#password} -ge 8 ] || fail "Senha curta demais."
+  [ ${#password} -ge 12 ] || fail "Senha curta demais (mínimo 12 caracteres)."
   code="$(EMAIL="$email" PASSWORD="$password" node -e \
     'console.log(JSON.stringify({ email: process.env.EMAIL, password: process.env.PASSWORD, email_confirm: true }))' |
     remote "key=\$(grep '^SERVICE_ROLE_KEY=' '$SUPA_DIR/.env' | cut -d= -f2-) &&
@@ -340,9 +349,35 @@ create_admin() { # create_admin EMAIL — the password is asked here and sent ov
     select count(*) from public.admins a join auth.users u on u.id = a.user_id where u.email = '$email';" | tail -n1 | tr -d '[:space:]')" = "1" ] ||
     fail "Não consegui registrar $email em public.admins."
   ok "$email é administrador. Entre em $SITE_URL/admin"
+  ok "No primeiro acesso, o site pede para configurar a autenticação em dois fatores (app autenticador)."
+}
+
+# Daily encrypted off-site backup with restic (deploy/backup/fabrics-backup.sh).
+install_backup() {
+  bold "Backup criptografado (restic) em $TARGET…"
+  remote "command -v restic >/dev/null" || remote "$SUDO apt-get update -qq && $SUDO apt-get install -y -qq restic"
+  remote "$SUDO tee /usr/local/bin/fabrics-backup.sh >/dev/null && $SUDO chmod 700 /usr/local/bin/fabrics-backup.sh" <deploy/backup/fabrics-backup.sh
+  # Encryption key generated on the server once; without it the backups cannot be read.
+  remote "[ -f /etc/fabrics-backup.key ] || (umask 077 && openssl rand -hex 32 | $SUDO tee /etc/fabrics-backup.key >/dev/null)"
+  remote "$SUDO test -f /etc/fabrics-backup.env" || remote "umask 077 && printf '%s\n' \
+    '# Repositório restic FORA do servidor (UE). Ex.: s3:https://s3.fr-par.scw.cloud/BUCKET/fabrics ou sftp:user@host:/backups/fabrics' \
+    'RESTIC_REPOSITORY=' 'RESTIC_PASSWORD_FILE=/etc/fabrics-backup.key' '# Só para repositórios s3:' 'AWS_ACCESS_KEY_ID=' 'AWS_SECRET_ACCESS_KEY=' \
+    'STORAGE_DIR=$SUPA_DIR/volumes/storage' | $SUDO tee /etc/fabrics-backup.env >/dev/null && $SUDO chmod 600 /etc/fabrics-backup.env"
+  if [ -z "$(remote "$SUDO grep -E '^RESTIC_REPOSITORY=.+' /etc/fabrics-backup.env" || true)" ]; then
+    warn "Preencha RESTIC_REPOSITORY (e as chaves S3) em /etc/fabrics-backup.env no servidor e rode de novo: bash scripts/deploy.sh backup"
+    return
+  fi
+  remote "printf '15 3 * * * root /usr/local/bin/fabrics-backup.sh >>/var/log/fabrics-backup.log 2>&1\n' | $SUDO tee /etc/cron.d/fabrics-backup >/dev/null"
+  remote "$SUDO /usr/local/bin/fabrics-backup.sh" || fail "O primeiro backup falhou. Veja a mensagem acima."
+  ok "Backup diário às 03:15, criptografado, retenção de 14 dias"
+  warn "Guarde uma cópia de /etc/fabrics-backup.key FORA do servidor (cofre de senhas): sem ela, nenhum backup pode ser restaurado."
 }
 
 case "$CMD" in
+  backup)
+    check_ssh
+    install_backup
+    ;;
   supabase)
     bold "Banco local (Supabase self-hosted) → $TARGET"
     check_ssh
@@ -375,6 +410,9 @@ case "$CMD" in
       ok "Docker instalado"
     }
     remote "command -v ufw >/dev/null && $SUDO ufw status | grep -q active && $SUDO ufw allow 80,443/tcp && $SUDO ufw allow 443/udp || true"
+    # Container logs (IP addresses, errors) rotate instead of growing forever: 3 × 10 MB per container.
+    remote "[ -f /etc/docker/daemon.json ] || { printf '%s\n' '{\"log-driver\": \"local\", \"log-opts\": {\"max-size\": \"10m\", \"max-file\": \"3\"}}' | $SUDO tee /etc/docker/daemon.json >/dev/null && $SUDO systemctl restart docker; }"
+    [ "$DEPLOY_USER" = "root" ] && warn "Você está usando root por SSH. Recomendado: um usuário com sudo e PermitRootLogin no (DEPLOIEMENT.md, étape 2)."
     remote "$SUDO mkdir -p '$DEPLOY_PATH' && $SUDO chown \$(id -u):\$(id -g) '$DEPLOY_PATH'"
     ok "Pasta $DEPLOY_PATH pronta. Agora rode: bash scripts/deploy.sh"
     ;;

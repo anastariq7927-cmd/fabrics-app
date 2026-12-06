@@ -1,19 +1,35 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { Router } from 'express';
 import multer from 'multer';
 import { z } from 'zod';
-import { asyncHandler, supabaseService, resolveLocale, HttpError, LOCALES, t } from '@fabrics/shared';
+import {
+  asyncHandler,
+  supabaseService,
+  resolveLocale,
+  HttpError,
+  LOCALES,
+  t,
+  FAB_BUCKET,
+  PERSON_NAME,
+} from '@fabrics/shared';
 import { loadCatalog, localizeCatalog } from './catalog.js';
 import { estimate, tierFor, PROFILES, FRAMES } from './pricing.js';
 import { notifyClient, notifyTeam } from './notify.js';
 
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;
-export const BUCKET = 'fab-files';
+export const BUCKET = FAB_BUCKET;
+// Requests accepted per day across all visitors (spam / storage-filling protection).
+const DAILY_LIMIT = Number(process.env.FAB_DAILY_LIMIT ?? 100);
+// The tracking link stops working this long after the request is closed (privacy policy).
+const TRACKING_DAYS_AFTER_CLOSURE = 183;
 
 export const publicRouter = Router();
 
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_FILE_BYTES, files: 1 } });
+// Files go to a temporary file, not to memory: ten 50 MB uploads at once must not exhaust the RAM.
+const upload = multer({ dest: path.join(os.tmpdir(), 'fabrics-uploads'), limits: { fileSize: MAX_FILE_BYTES, files: 1 } });
 
 const optionalText = (max) =>
   z
@@ -32,7 +48,7 @@ const requestSchema = z.object({
   frame_other: optionalText(300),
   association_name: optionalText(160),
   service_other: optionalText(300),
-  name: z.string().trim().min(1).max(120),
+  name: z.string().trim().min(1).max(120).regex(PERSON_NAME),
   email: z.string().trim().email().max(254),
   phone: optionalText(40),
   organization: optionalText(160),
@@ -45,6 +61,8 @@ const requestSchema = z.object({
   notes: optionalText(5000),
   consent: z.literal(true),
   locale: z.enum(LOCALES).default('fr'),
+  // Honeypot: real visitors never see or fill this field.
+  website: z.string().max(0).optional(),
   analysis: z
     .object({
       bbox: z.object({ x: z.number().nonnegative(), y: z.number().nonnegative(), z: z.number().nonnegative() }),
@@ -87,8 +105,24 @@ function receiveFile(req, res, next) {
   });
 }
 
+// Multer leaves the upload in a temporary file: always delete it once the request is handled.
+function removeTempFile(req, res, next) {
+  res.on('close', () => {
+    if (req.file?.path) fs.promises.rm(req.file.path, { force: true }).catch(() => {});
+  });
+  next();
+}
+
+async function checkDailyLimit(db) {
+  const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const { count, error } = await db.from('fab_requests').select('id', { count: 'exact', head: true }).gte('created_at', since);
+  if (error) throw error;
+  if (count >= DAILY_LIMIT) throw new HttpError(429, 'Too many requests today, please try again tomorrow');
+}
+
 publicRouter.post(
   '/requests',
+  removeTempFile,
   receiveFile,
   asyncHandler(async (req, res) => {
     let raw;
@@ -100,6 +134,7 @@ publicRouter.post(
     const parsed = requestSchema.safeParse(raw);
     if (!parsed.success) throw new HttpError(400, 'Invalid request', parsed.error.flatten().fieldErrors);
     const input = parsed.data;
+    await checkDailyLimit(supabaseService());
     const missing = contextErrors(input);
     if (Object.keys(missing).length) throw new HttpError(400, 'Invalid request', missing);
     // Companies have no frame; drop the fields that do not apply to the chosen answers.
@@ -133,7 +168,7 @@ publicRouter.post(
       // as a page on our domain), so every upload is stored as opaque bytes.
       const { error } = await supabaseService()
         .storage.from(BUCKET)
-        .upload(filePath, file.buffer, { contentType: 'application/octet-stream', upsert: false });
+        .upload(filePath, await fs.openAsBlob(file.path), { contentType: 'application/octet-stream', upsert: false });
       if (error) throw error;
       fileFields = { file_path: filePath, file_name: safeName, file_size: file.size, file_format: ext };
     }
@@ -207,6 +242,8 @@ publicRouter.get(
     const { data: r, error } = await db.from('fab_requests').select('*').eq('tracking_token', req.params.token).maybeSingle();
     if (error) throw error;
     if (!r) throw new HttpError(404, 'Request not found');
+    const expired = r.closed_at && Date.now() - Date.parse(r.closed_at) > TRACKING_DAYS_AFTER_CLOSURE * 86400000;
+    if (expired || r.anonymized_at) throw new HttpError(404, 'Request not found');
 
     const { data: events, error: evError } = await db
       .from('fab_request_events')

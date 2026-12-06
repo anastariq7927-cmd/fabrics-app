@@ -6,10 +6,19 @@
 #   - the API gateway joins the network shared with the FabriCS stack (alias supabase-api),
 #     so the microservices and Caddy reach it at http://supabase-api:8000;
 #   - the gateway and PostgreSQL are published on 127.0.0.1 only (SSH tunnel for admin work);
-#   - services FabriCS does not use (Realtime, Edge Functions, Supavisor pooler) are disabled.
+#   - services FabriCS does not use (Realtime, Edge Functions, Supavisor pooler) are disabled;
+#   - admin accounts: TOTP second factor enabled (mandatory, enforced by private.is_admin()) and
+#     passwords of at least 12 characters.
 # Needs Docker Compose 2.24+ (!override).
 
 services:
+  auth:
+    environment:
+      GOTRUE_MFA_TOTP_ENROLL_ENABLED: "true"
+      GOTRUE_MFA_TOTP_VERIFY_ENABLED: "true"
+      GOTRUE_MFA_MAX_ENROLLED_FACTORS: "10"
+      GOTRUE_PASSWORD_MIN_LENGTH: "12"
+
   api-gw:
     ports: !override
       - "127.0.0.1:8000:8000"

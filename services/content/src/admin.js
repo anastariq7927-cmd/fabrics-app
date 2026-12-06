@@ -2,7 +2,16 @@
 // as that user so RLS (private.is_admin()) is the final guard.
 import { Router } from 'express';
 import { z } from 'zod';
-import { asyncHandler, validate, supabaseAsUser, bearerToken, HttpError } from '@fabrics/shared';
+import {
+  asyncHandler,
+  validate,
+  supabaseAsUser,
+  bearerToken,
+  HttpError,
+  FAB_BUCKET,
+  escapeLike,
+  logAccess,
+} from '@fabrics/shared';
 
 export const adminRouter = Router();
 
@@ -10,6 +19,7 @@ adminRouter.use((req, res, next) => {
   const token = bearerToken(req);
   if (!token) return next(new HttpError(401, 'Unauthorized'));
   req.db = supabaseAsUser(token);
+  req.actor = req.headers['x-admin-email'] || null;
   res.set('Cache-Control', 'no-store');
   next();
 });
@@ -80,5 +90,76 @@ adminRouter.patch(
     res.json(
       check(await req.db.from('contact_messages').update(req.body).eq('id', req.params.id).select().maybeSingle()),
     );
+  }),
+);
+
+// Right to erasure for a single message.
+adminRouter.delete(
+  '/messages/:id',
+  asyncHandler(async (req, res) => {
+    check(await req.db.from('contact_messages').delete().eq('id', req.params.id).select('id').maybeSingle());
+    await logAccess(req.db, req.actor, 'delete_message', req.params.id);
+    res.status(204).end();
+  }),
+);
+
+// ---------- Data subject requests (GDPR art. 15, 17, 20): everything tied to one e-mail ----------
+
+const subjectSchema = z.object({ email: z.string().trim().toLowerCase().email().max(254) });
+
+// Exact, case-insensitive match: wildcards in the address are escaped.
+async function findSubject(db, email) {
+  const pattern = escapeLike(email);
+  const messages = await db.from('contact_messages').select('*').ilike('email', pattern).order('created_at');
+  if (messages.error) throw messages.error;
+  const requests = await db
+    .from('fab_requests')
+    .select('*, events:fab_request_events(type, message, public, actor, created_at)')
+    .ilike('email', pattern)
+    .order('created_at');
+  if (requests.error) throw requests.error;
+  return { messages: messages.data, requests: requests.data };
+}
+
+// Access / portability: a JSON export of every record about the person.
+adminRouter.get(
+  '/data-subject',
+  validate(subjectSchema, 'query'),
+  asyncHandler(async (req, res) => {
+    const { email } = req.validated;
+    const found = await findSubject(req.db, email);
+    await logAccess(req.db, req.actor, 'export_subject', email);
+    res.json({
+      email,
+      exported_at: new Date().toISOString(),
+      contact_messages: found.messages,
+      fabrication_requests: found.requests.map(({ tracking_token: _token, staff_notes: _notes, ...r }) => r),
+    });
+  }),
+);
+
+// Erasure: deletes the messages, the requests (their events cascade) and the uploaded files.
+adminRouter.delete(
+  '/data-subject',
+  validate(subjectSchema, 'query'),
+  asyncHandler(async (req, res) => {
+    const { email } = req.validated;
+    const { messages, requests } = await findSubject(req.db, email);
+
+    const files = requests.map((r) => r.file_path).filter(Boolean);
+    if (files.length) {
+      const { error } = await req.db.storage.from(FAB_BUCKET).remove(files);
+      if (error) throw error;
+    }
+    if (requests.length) {
+      const { error } = await req.db.from('fab_requests').delete().in('id', requests.map((r) => r.id));
+      if (error) throw error;
+    }
+    if (messages.length) {
+      const { error } = await req.db.from('contact_messages').delete().in('id', messages.map((m) => m.id));
+      if (error) throw error;
+    }
+    await logAccess(req.db, req.actor, 'erase_subject', email);
+    res.json({ messages: messages.length, requests: requests.length, files: files.length });
   }),
 );

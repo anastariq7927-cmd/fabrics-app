@@ -1,5 +1,6 @@
 // Single entry point to the backend: everything goes through the API gateway.
-const BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api').replace(/\/$/, '');
+export const API_BASE = (import.meta.env.VITE_API_URL ?? 'http://localhost:4000/api').replace(/\/$/, '');
+const BASE = API_BASE;
 
 export class ApiError extends Error {
   constructor(status, body) {
@@ -9,8 +10,10 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body, token, signal } = {}) {
+async function request(path, { method = 'GET', body, token, signal, captcha } = {}) {
   const headers = {};
+  // ALTCHA solution for the public forms (see components/Captcha.jsx).
+  if (captcha) headers['x-altcha'] = captcha;
   const isForm = body instanceof FormData;
   if (body !== undefined && !isForm) headers['content-type'] = 'application/json';
   if (token) headers.authorization = `Bearer ${token}`;
@@ -33,11 +36,11 @@ export const api = {
   newsItem: (slug, locale, opts) => request(`/content/news/${encodeURIComponent(slug)}?locale=${locale}`, opts),
   project: (slug, locale, opts) => request(`/content/projects/${encodeURIComponent(slug)}?locale=${locale}`, opts),
   partners: (opts) => request('/content/partners', opts),
-  sendMessage: (body) => request('/contact', { method: 'POST', body }),
+  sendMessage: (body, captcha) => request('/contact', { method: 'POST', body, captcha }),
 
   fabrication: {
     catalog: (locale, opts) => request(`/fabrication/catalog?locale=${locale}`, opts),
-    submit: (formData) => request('/fabrication/requests', { method: 'POST', body: formData }),
+    submit: (formData, captcha) => request('/fabrication/requests', { method: 'POST', body: formData, captcha }),
     track: (token, locale, opts) => request(`/fabrication/track/${encodeURIComponent(token)}?locale=${locale}`, opts),
   },
 
@@ -49,6 +52,10 @@ export const api = {
     deleteNews: (token, id) => request(`/admin/news/${id}`, { method: 'DELETE', token }),
     messages: (token, status) => request(`/admin/messages${status ? `?status=${status}` : ''}`, { token }),
     updateMessage: (token, id, status) => request(`/admin/messages/${id}`, { method: 'PATCH', token, body: { status } }),
+    deleteMessage: (token, id) => request(`/admin/messages/${id}`, { method: 'DELETE', token }),
+    dataSubject: (token, email) => request(`/admin/data-subject?email=${encodeURIComponent(email)}`, { token }),
+    eraseDataSubject: (token, email) =>
+      request(`/admin/data-subject?email=${encodeURIComponent(email)}`, { method: 'DELETE', token }),
     fabrication: {
       list: (token, params = {}) => {
         const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
@@ -59,6 +66,7 @@ export const api = {
       setStatus: (token, id, status, message) =>
         request(`/admin/fabrication/requests/${id}/status`, { method: 'POST', token, body: { status, message } }),
       addNote: (token, id, note) => request(`/admin/fabrication/requests/${id}/notes`, { method: 'POST', token, body: { note } }),
+      remove: (token, id) => request(`/admin/fabrication/requests/${id}`, { method: 'DELETE', token }),
     },
   },
 };

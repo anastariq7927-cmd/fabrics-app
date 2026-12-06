@@ -22,6 +22,7 @@ import { api } from '../api/client';
 import Icon from '../components/Icon';
 import Reveal from '../components/Reveal';
 import { LoadState, PageHead } from '../components/Blocks';
+import Captcha from '../components/Captcha';
 import ModelViewer from '../fabrication/ModelViewer';
 import { loadGeometry, measure, PREVIEWABLE } from '../fabrication/analyzeMesh';
 import { estimate, formatEUR, formatBytes, tierFor, PROFILES, FRAMES } from '../fabrication/pricing';
@@ -292,6 +293,7 @@ const emptyForm = {
   notes: '',
   consentReview: false,
   consentData: false,
+  website: '',
 };
 
 export default function Fabrication() {
@@ -305,6 +307,9 @@ export default function Fabrication() {
   const [file, setFile] = useState(null);
   const [analysis, setAnalysis] = useState({ status: 'idle' });
   const [submit, setSubmit] = useState({ state: 'idle' });
+  // undefined: captcha not solved yet; null: no captcha on this server; string: solution.
+  const [captcha, setCaptcha] = useState(undefined);
+  const captchaRef = useRef(null);
 
   const data = catalog.data;
   const service = data?.services.find((s) => s.key === serviceKey) ?? data?.services[0];
@@ -385,6 +390,7 @@ export default function Fabrication() {
     if (!/^\S+@\S+\.\S+$/.test(form.email)) missing.push(t('form.email'));
     if (FILE_REQUIRED.includes(service.key) && !file) missing.push(t('fab.steps.file'));
     if (!form.consentReview || !form.consentData) missing.push(t('fab.steps.context'));
+    if (captcha === undefined) missing.push(t('form.captcha'));
     if (missing.length) return setSubmit({ state: 'error', message: t('fab.missing') + missing.join(', ') });
 
     const payload = {
@@ -408,6 +414,7 @@ export default function Fabrication() {
       notes: form.notes,
       consent: true,
       locale: lang,
+      website: form.website,
       analysis: analysis.status === 'done' ? analysis.metrics : null,
     };
     const body = new FormData();
@@ -416,7 +423,7 @@ export default function Fabrication() {
 
     setSubmit({ state: 'sending' });
     try {
-      const result = await api.fabrication.submit(body);
+      const result = await api.fabrication.submit(body, captcha);
       setSubmit({ state: 'done', result });
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
@@ -425,6 +432,8 @@ export default function Fabrication() {
         state: 'error',
         message: err.status === 429 ? t('fab.tooMany') : `${t('fab.submitError')} ${details || err.message}`,
       });
+    } finally {
+      captchaRef.current?.reset();
     }
   }
 
@@ -694,11 +703,28 @@ export default function Fabrication() {
                           </label>
                           <label className="check">
                             <input type="checkbox" checked={form.consentData} onChange={(e) => set('consentData', e.target.checked)} />
-                            <span>{t('fab.consentData')}</span>
+                            <span>
+                              {t('fab.consentData')}{' '}
+                              <Link to={to('/confidentialite')} target="_blank">
+                                {t('privacy.policyLink')}
+                              </Link>
+                              .
+                            </span>
                           </label>
                           <p className="muted small privacy-notice">
                             {t('privacy.fabNotice')} <Link to={to('/confidentialite')} target="_blank">{t('privacy.more')}</Link>
                           </p>
+                          <Captcha ref={captchaRef} onChange={setCaptcha} />
+                          {/* Honeypot for bots */}
+                          <input
+                            className="hp"
+                            name="website"
+                            tabIndex={-1}
+                            autoComplete="off"
+                            aria-hidden="true"
+                            value={form.website}
+                            onChange={(e) => set('website', e.target.value)}
+                          />
                         </StepPanel>
                       </div>
 
