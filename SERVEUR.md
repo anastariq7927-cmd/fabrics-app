@@ -289,6 +289,20 @@ Les variables Supabase sont **remplies automatiquement** par `deploy.sh supabase
 
 L'Auth auto-hébergé n'a pas d'identifiants SMTP (ils restent au service `email`). Les e-mails propres à Supabase — invitation d'un membre depuis `/interne/equipe` et « mot de passe oublié » — ne partent donc pas. Les membres de l'équipe sont créés avec `bash scripts/deploy.sh team email@exemple.org [manager]` ; le mot de passe (12 caractères minimum) est saisi dans le terminal. Les administrateurs existants deviennent responsables de l'équipe à la migration `20261210000007_team.sql`. Pour activer ces e-mails plus tard, renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_ADMIN_EMAIL` et `SMTP_SENDER_NAME` dans `/opt/supabase/docker/.env`, puis redémarrer la pile Supabase.
 
+### 7.4 Paiement en ligne des devis (HelloAsso Checkout)
+
+Le service `fabrication` crée un paiement HelloAsso du montant exact du devis quand le demandeur clique sur « Payer », puis passe la demande à « payée » une fois le paiement relu dans l'API HelloAsso.
+
+| Élément | Valeur |
+|---|---|
+| Variables (`.env` du serveur) | `HELLOASSO_ENV=production`, `HELLOASSO_CLIENT_ID`, `HELLOASSO_CLIENT_SECRET`, `HELLOASSO_ORG_SLUG=fabrics-metz`. Vides = paiement en ligne désactivé (retour au lien collé dans le devis) |
+| Conditions HelloAsso | Association vérifiée ; clé API avec le droit « Checkout » |
+| Notification (webhook) | À déclarer dans HelloAsso, « Mon compte > Intégrations et API » : `https://<domaine>/api/fabrication/helloasso/notify`. Facultatif : sans elle, le site vérifie au retour du demandeur et toutes les 10 minutes |
+| Réseau | Le conteneur `fabrication` doit pouvoir joindre `api.helloasso.com` en HTTPS (443). L'API est derrière Cloudflare (adresses qui changent) : une règle par IP ne suffit pas |
+| Liens de retour | HelloAsso exige des URL `https://` : le site doit avoir un domaine public en HTTPS (`PUBLIC_SITE_URL`) |
+
+Après un changement de ces variables : `docker compose … up -d fabrication` (le conteneur ne relit le `.env` qu'à sa recréation).
+
 ## 8. Intégration avec la base locale
 
 Ce qui a été mis en place pour remplacer le projet Supabase hébergé (cloud) par la base locale :

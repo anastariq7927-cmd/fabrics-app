@@ -43,7 +43,7 @@ Registre tenu au titre de l'article 30 du RGPD. Il décrit les traitements de do
 | Données sensibles | Aucune collectée volontairement |
 | Destinataires | Membres de l'équipe fabrication ayant un compte admin ; le demandeur lui-même via son lien de suivi |
 | Sous-traitants | Hébergeur du serveur ; fournisseur d'envoi d'e-mails |
-| Responsable distinct | HelloAsso, pour le paiement en ligne (l'association ne reçoit aucune donnée bancaire) |
+| Responsable distinct | HelloAsso, pour le paiement en ligne : l'association lui transmet nom, e-mail, référence et montant pour pré-remplir le paiement, et ne reçoit en retour que la confirmation (numéro de commande, montant, date), jamais de donnée bancaire |
 | Transferts hors UE | Aucun |
 | Durée de conservation | Fichier de conception : 6 mois après la clôture. Lien de suivi : désactivé 6 mois après la clôture. Identité du demandeur : 3 ans après la clôture, puis anonymisation (les données techniques et montants restent à des fins statistiques). Demande sans activité pendant 1 an : considérée comme close |
 | Mesures de sécurité | Voir la section « Mesures de sécurité communes » ; fichiers dans un espace de stockage privé, partagés par liens signés de 10 min, téléchargés et jamais affichés dans le navigateur |

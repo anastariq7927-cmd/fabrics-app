@@ -15,6 +15,7 @@ import { loadCatalog } from './catalog.js';
 import { quoteTotals } from './pricing.js';
 import { notifyClient } from './notify.js';
 import { BUCKET } from './public.js';
+import { checkRequestPayments } from './payments.js';
 
 export const adminRouter = Router();
 
@@ -91,7 +92,24 @@ adminRouter.get(
         .createSignedUrl(request.file_path, 600, { download: request.file_name || true });
       if (!error) fileUrl = toPublicSupabaseUrl(data.signedUrl);
     }
-    res.json({ ...request, events, fileUrl });
+    const payments = check(
+      await req.db
+        .from('fab_payments')
+        .select('id, environment, amount_cents, checkout_intent_id, status, order_id, paid_cents, paid_at, last_checked_at, created_at')
+        .eq('request_id', request.id)
+        .order('created_at', { ascending: false }),
+    );
+    res.json({ ...request, events, fileUrl, payments });
+  }),
+);
+
+// "Check payment" button: asks HelloAsso again about the request's pending payments.
+adminRouter.post(
+  '/requests/:id/payments/check',
+  asyncHandler(async (req, res) => {
+    const request = await loadRequest(req.db, req.params.id);
+    const results = await checkRequestPayments(request.id);
+    res.json({ checked: results.length, results });
   }),
 );
 

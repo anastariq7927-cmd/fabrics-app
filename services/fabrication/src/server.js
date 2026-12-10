@@ -4,6 +4,7 @@ import { createService } from '@fabrics/shared';
 import { publicRouter } from './public.js';
 import { adminRouter } from './admin.js';
 import { startRetentionJob } from './retention.js';
+import { startPaymentPoller } from './payments.js';
 
 const PORT = Number(process.env.FABRICATION_PORT ?? 4004);
 const { app, listen } = createService('fabrication');
@@ -13,3 +14,4 @@ app.use('/', publicRouter);
 
 listen(PORT);
 startRetentionJob();
+startPaymentPoller();

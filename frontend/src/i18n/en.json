@@ -338,7 +338,23 @@
       "waitingQuote": "The quote will appear here once the team has reviewed your request.",
       "rejected": "This request was declined.",
       "needsInfo": "The team needs a clarification: please reply to the email you received.",
-      "pickup": "Your part is waiting for you at FabriCS, Metz Technopôle."
+      "pickup": "Your part is waiting for you at FabriCS, Metz Technopôle.",
+      "paidOnline": "Payment confirmed by HelloAsso on {{date}}. Thank you!",
+      "payRedirecting": "Opening HelloAsso…",
+      "payChecking": "Checking your payment with HelloAsso…",
+      "payConfirmed": "Payment confirmed. Thank you! Fabrication can start.",
+      "payProcessing": "HelloAsso has not confirmed your payment yet. This can take a few minutes; this page will update once it arrives.",
+      "payRecheck": "Check again",
+      "payFailed": "The payment did not go through. Nothing was charged; you can try again.",
+      "payCancelled": "Payment cancelled. You can pay whenever you like with the button below.",
+      "payErrors": {
+        "generic": "Could not open the payment. Please try again shortly.",
+        "payment_unavailable": "Online payment is unavailable at the moment.",
+        "not_payable": "This request has no pending payment.",
+        "quote_expired": "This quote has expired. Ask the team for a new one by replying to the e-mail you received.",
+        "too_many_attempts": "Too many payment attempts. Please try again in an hour.",
+        "payment_provider_error": "HelloAsso is not responding. Please try again shortly."
+      }
     },
     "ribbon": [
       "Sent",
@@ -433,7 +449,19 @@
       },
       "details": "Details for the client",
       "confirmReject": "Confirm decline",
-      "emailPreview": "Email preview"
+      "emailPreview": "Email preview",
+      "payments": {
+        "title": "Online payments",
+        "sandbox": "test",
+        "paidOn": "Paid on {{date}} · HelloAsso order no. {{order}}",
+        "startedOn": "Started on {{date}}",
+        "check": "Check on HelloAsso",
+        "status": {
+          "pending": "In progress",
+          "paid": "Paid",
+          "expired": "Abandoned"
+        }
+      }
     }
   },
   "auth": {

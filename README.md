@@ -50,7 +50,10 @@ O layout segue as telas do Stitch, mas com o design do site.
 
 - **Análise 3D no navegador:** arquivos STL, OBJ e 3MF são lidos com three.js. O site mede as dimensões, o volume e os triângulos e verifica se a malha é fechada. STEP é aceito, mas não tem pré-visualização.
 - **Preço:** fica em `services/fabrication/src/pricing.js` (testado com `npm test`). Materiais, preços e descontos estão nas tabelas `fab_materials` e `fab_settings`. **Os preços do seed são provisórios: ajuste antes de abrir ao público.**
-- **Pagamento:** a equipe cola o link HelloAsso no orçamento e marca o pedido como pago manualmente.
+- **Pagamento online (HelloAsso Checkout):** com as variáveis `HELLOASSO_*` preenchidas, o botão "Pagar" da página de acompanhamento cria na hora um pagamento HelloAsso com o valor exato do orçamento (o link do HelloAsso vale 15 minutos). O pedido passa para "pago" sozinho e cliente e equipe recebem e-mail. A confirmação sempre relê o pagamento na API do HelloAsso; ela é disparada pelo webhook (`POST /api/fabrication/helloasso/notify`), pela volta do cliente ao site e por uma conferência a cada 10 minutos. Se o valor pago não bate com o orçamento atual, o status não muda e a equipe recebe um alerta. O admin mostra os pagamentos de cada pedido e tem o botão "Verificar no HelloAsso".
+  - Sem as variáveis, vale o fluxo antigo: a equipe cola um link de pagamento no orçamento e marca o pedido como pago à mão (o botão continua existindo para pagamentos feitos fora do site).
+  - Testes: `npm test -w services/fabrication` roda o cliente HelloAsso contra uma API falsa (token, renovação, checkout, regras de pagamento).
+  - No HelloAsso: a associação precisa estar verificada e a chave precisa da permissão "Checkout". O webhook é cadastrado em "Mon compte > Intégrations et API" com a URL `https://<domínio>/api/fabrication/helloasso/notify`.
 - **Arquivos:** ficam no bucket privado `fab-files`, com limite de 50 MB. Só o serviço e os admins conseguem lê-los.
 
 ## Área interna (`/interne`)

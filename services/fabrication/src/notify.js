@@ -16,6 +16,7 @@ const COPY = {
     quoted: (r) => [`[FabriCS] Votre devis ${r.reference} est prêt`, `Votre devis est prêt : ${r.quote?.total?.toFixed(2)} €. Vous pouvez le consulter et le régler en ligne.`],
     needs_info: (r) => [`[FabriCS] Une précision sur ${r.reference}`, 'Nous avons besoin d’une précision avant de continuer :'],
     rejected: (r) => [`[FabriCS] Demande ${r.reference} non retenue`, 'Nous ne pouvons malheureusement pas réaliser cette demande :'],
+    paid: (r) => [`[FabriCS] Paiement reçu pour ${r.reference}`, `Nous avons bien reçu votre paiement de ${r.quote?.total?.toFixed(2)} €. Merci ! La fabrication va pouvoir commencer.`],
     ready: (r) => [`[FabriCS] ${r.reference} est prête !`, 'Votre pièce est prête. Vous pouvez venir la récupérer au FabriCS.'],
   },
   en: {
@@ -26,6 +27,7 @@ const COPY = {
     quoted: (r) => [`[FabriCS] Your quote ${r.reference} is ready`, `Your quote is ready: €${r.quote?.total?.toFixed(2)}. You can review and pay it online.`],
     needs_info: (r) => [`[FabriCS] A question about ${r.reference}`, 'We need a clarification before going further:'],
     rejected: (r) => [`[FabriCS] Request ${r.reference} declined`, 'Unfortunately we cannot take on this request:'],
+    paid: (r) => [`[FabriCS] Payment received for ${r.reference}`, `We have received your payment of €${r.quote?.total?.toFixed(2)}. Thank you! Fabrication can now start.`],
     ready: (r) => [`[FabriCS] ${r.reference} is ready!`, 'Your part is ready. You can pick it up at FabriCS.'],
   },
   pt: {
@@ -36,6 +38,7 @@ const COPY = {
     quoted: (r) => [`[FabriCS] Seu orçamento ${r.reference} está pronto`, `Seu orçamento está pronto: € ${r.quote?.total?.toFixed(2)}. Você pode consultá-lo e pagá-lo online.`],
     needs_info: (r) => [`[FabriCS] Uma dúvida sobre ${r.reference}`, 'Precisamos de um esclarecimento antes de continuar:'],
     rejected: (r) => [`[FabriCS] Pedido ${r.reference} recusado`, 'Infelizmente não podemos realizar este pedido:'],
+    paid: (r) => [`[FabriCS] Pagamento recebido para ${r.reference}`, `Recebemos seu pagamento de € ${r.quote?.total?.toFixed(2)}. Obrigado! A fabricação já pode começar.`],
     ready: (r) => [`[FabriCS] ${r.reference} está pronto!`, 'Sua peça está pronta. Você pode retirá-la na FabriCS.'],
   },
 };
@@ -83,4 +86,21 @@ export function notifyTeam(request) {
   return send({ replyTo: request.email, subject: `[FabriCS] Nouvelle demande ${request.reference}`, text }).catch((err) =>
     console.error('[fabrication] team email failed:', err.message),
   );
+}
+
+/** Tells the team a HelloAsso payment arrived (and whether it needs a manual check). */
+export function notifyTeamPayment(request, paidCents, orderId, mismatch) {
+  const amount = `${(paidCents / 100).toFixed(2)} €`;
+  const text = [
+    `Référence : ${request.reference}`,
+    `Demandeur : ${request.name} <${request.email}>`,
+    `Montant payé sur HelloAsso : ${amount} (commande ${orderId ?? '—'})`,
+    `Devis : ${request.quote?.total ?? '—'} €`,
+    '',
+    mismatch
+      ? 'ATTENTION : le montant ne correspond pas au devis actuel. Le statut de la demande n’a pas été changé : vérifiez dans l’admin.'
+      : 'La demande est passée au statut « payée » automatiquement.',
+  ].join('\n');
+  const subject = `[FabriCS] Paiement ${mismatch ? 'à vérifier' : 'reçu'} : ${request.reference} (${amount})`;
+  return send({ subject, text }).catch((err) => console.error('[fabrication] team payment email failed:', err.message));
 }

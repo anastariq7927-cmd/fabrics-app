@@ -338,7 +338,23 @@
       "waitingQuote": "O orçamento vai aparecer aqui depois da análise da equipe.",
       "rejected": "Este pedido foi recusado.",
       "needsInfo": "A equipe precisa de um esclarecimento: responda ao email que você recebeu.",
-      "pickup": "Sua peça está esperando por você na FabriCS, Technopôle de Metz."
+      "pickup": "Sua peça está esperando por você na FabriCS, Technopôle de Metz.",
+      "paidOnline": "Pagamento confirmado pelo HelloAsso em {{date}}. Obrigado!",
+      "payRedirecting": "Abrindo o HelloAsso…",
+      "payChecking": "Conferindo seu pagamento com o HelloAsso…",
+      "payConfirmed": "Pagamento confirmado. Obrigado! A fabricação já pode começar.",
+      "payProcessing": "Seu pagamento ainda não foi confirmado pelo HelloAsso. Isso pode levar alguns minutos; esta página será atualizada quando ele chegar.",
+      "payRecheck": "Verificar de novo",
+      "payFailed": "O pagamento não foi concluído. Nada foi cobrado; você pode tentar de novo.",
+      "payCancelled": "Pagamento cancelado. Você pode pagar quando quiser pelo botão abaixo.",
+      "payErrors": {
+        "generic": "Não foi possível abrir o pagamento. Tente de novo em instantes.",
+        "payment_unavailable": "O pagamento online está indisponível no momento.",
+        "not_payable": "Este pedido não tem pagamento pendente.",
+        "quote_expired": "Este orçamento expirou. Peça um novo à equipe respondendo ao e-mail que você recebeu.",
+        "too_many_attempts": "Muitas tentativas de pagamento. Tente de novo daqui a uma hora.",
+        "payment_provider_error": "O HelloAsso não respondeu. Tente de novo em instantes."
+      }
     },
     "ribbon": [
       "Enviado",
@@ -433,7 +449,19 @@
       },
       "details": "Detalhes para o cliente",
       "confirmReject": "Confirmar recusa",
-      "emailPreview": "Prévia do email"
+      "emailPreview": "Prévia do email",
+      "payments": {
+        "title": "Pagamentos online",
+        "sandbox": "teste",
+        "paidOn": "Pago em {{date}} · pedido HelloAsso nº {{order}}",
+        "startedOn": "Iniciado em {{date}}",
+        "check": "Verificar no HelloAsso",
+        "status": {
+          "pending": "Em andamento",
+          "paid": "Pago",
+          "expired": "Abandonado"
+        }
+      }
     }
   },
   "auth": {

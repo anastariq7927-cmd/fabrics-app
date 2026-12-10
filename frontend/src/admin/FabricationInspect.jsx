@@ -15,6 +15,8 @@ import {
   faReceipt,
   faEnvelope,
   faXmark,
+  faCreditCard,
+  faRotate,
 } from '@fortawesome/free-solid-svg-icons';
 import { api } from '../api/client';
 import { useApi } from '../hooks/useApi';
@@ -386,6 +388,55 @@ function QuoteEngine({ request, catalog, onSubmit }) {
   );
 }
 
+// Online payments (HelloAsso Checkout) of this request: each "Pay" click on the tracking page is
+// one attempt. "Check" asks HelloAsso again about the pending ones.
+function PaymentsPanel({ request, onCheck }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const [busy, setBusy] = useState(false);
+  const payments = request.payments ?? [];
+  if (payments.length === 0) return null;
+  const hasPending = payments.some((p) => p.status === 'pending');
+  const when = (iso) => new Date(iso).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' });
+
+  return (
+    <div className="panel">
+      <h2 className="title small-title">
+        <FontAwesomeIcon icon={faCreditCard} /> {t('fab.admin.payments.title')}
+      </h2>
+      <ul className="payments">
+        {payments.map((p) => (
+          <li key={p.id} className={`payments__item payments__item--${p.status}`}>
+            <div>
+              <strong>{formatEUR((p.paid_cents ?? p.amount_cents) / 100, lang)}</strong>
+              <span className={`payments__status payments__status--${p.status}`}>{t(`fab.admin.payments.status.${p.status}`)}</span>
+              {p.environment === 'sandbox' && <span className="payments__sandbox">{t('fab.admin.payments.sandbox')}</span>}
+            </div>
+            <div className="muted tiny">
+              {p.status === 'paid'
+                ? t('fab.admin.payments.paidOn', { date: when(p.paid_at), order: p.order_id ?? '—' })
+                : t('fab.admin.payments.startedOn', { date: when(p.created_at) })}
+            </div>
+          </li>
+        ))}
+      </ul>
+      {hasPending && (
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await onCheck().finally(() => setBusy(false));
+          }}
+        >
+          <FontAwesomeIcon icon={faRotate} /> {t('fab.admin.payments.check')}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function FabricationInspect({ token }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -517,6 +568,7 @@ export default function FabricationInspect({ token }) {
             </div>
 
             <aside className="fab-layout__side">
+              <PaymentsPanel request={r} onCheck={() => run(() => api.admin.fabrication.checkPayments(token, r.id))} />
               {NEXT_ACTIONS[r.status] && (
                 <div className="panel">
                   <h2 className="title small-title">{t('fab.admin.actions')}</h2>

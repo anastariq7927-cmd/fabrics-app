@@ -42,6 +42,9 @@ export const api = {
     catalog: (locale, opts) => request(`/fabrication/catalog?locale=${locale}`, opts),
     submit: (formData, captcha) => request('/fabrication/requests', { method: 'POST', body: formData, captcha }),
     track: (token, locale, opts) => request(`/fabrication/track/${encodeURIComponent(token)}?locale=${locale}`, opts),
+    // Online payment (HelloAsso Checkout): pay() answers { redirectUrl }, checkPayment() the new state.
+    pay: (token) => request(`/fabrication/track/${encodeURIComponent(token)}/pay`, { method: 'POST' }),
+    checkPayment: (token) => request(`/fabrication/track/${encodeURIComponent(token)}/payment/check`, { method: 'POST' }),
   },
 
   me: (token) => request('/auth/me', { token }),
@@ -111,6 +114,7 @@ export const api = {
         return request(`/admin/fabrication/requests${query ? `?${query}` : ''}`, { token });
       },
       get: (token, id) => request(`/admin/fabrication/requests/${id}`, { token }),
+      checkPayments: (token, id) => request(`/admin/fabrication/requests/${id}/payments/check`, { method: 'POST', token }),
       quote: (token, id, body) => request(`/admin/fabrication/requests/${id}/quote`, { method: 'POST', token, body }),
       setStatus: (token, id, status, message) =>
         request(`/admin/fabrication/requests/${id}/status`, { method: 'POST', token, body: { status, message } }),

@@ -69,7 +69,7 @@ export const LEGAL = {
           p: [
             `Vos données ne sont accessibles qu’aux membres de l’équipe ${o.name} chargés de traiter les demandes. Elles ne sont ni vendues ni cédées.`,
             `Sous-traitants : ${o.host.name} (hébergement, données stockées en France/UE) et ${o.emailProvider} (envoi des e-mails).`,
-            'Le paiement se fait sur HelloAsso, qui traite vos données de paiement en tant que responsable de traitement distinct ; nous ne recevons jamais vos coordonnées bancaires.',
+            'Le paiement se fait sur HelloAsso, qui traite vos données de paiement en tant que responsable de traitement distinct ; pour pré-remplir le paiement, nous lui transmettons votre nom, votre e-mail, la référence de la demande et le montant du devis. Nous ne recevons jamais vos coordonnées bancaires : HelloAsso nous confirme seulement que le paiement a eu lieu.',
           ],
         },
         {
@@ -151,7 +151,7 @@ export const LEGAL = {
           p: [
             `Your data is only accessible to the ${o.name} team members who handle requests. It is never sold or transferred.`,
             `Processors: ${o.host.name} (hosting, data stored in France/EU) and ${o.emailProvider} (sending emails).`,
-            'Payments take place on HelloAsso, which processes your payment data as a separate controller; we never receive your bank details.',
+            'Payments take place on HelloAsso, which processes your payment data as a separate controller; to pre-fill the payment we send it your name, e-mail, the request reference and the quote amount. We never receive your bank details: HelloAsso only confirms to us that the payment went through.',
           ],
         },
         { h: 'Transfers outside the European Union', p: ['None. Fonts and all site resources are served from our own server.'] },
@@ -228,7 +228,7 @@ export const LEGAL = {
           p: [
             `Seus dados só ficam acessíveis aos membros da equipe ${o.name} encarregados dos pedidos. Eles nunca são vendidos nem cedidos.`,
             `Subcontratantes: ${o.host.name} (hospedagem, dados armazenados na França/UE) e ${o.emailProvider} (envio de e-mails).`,
-            'O pagamento é feito no HelloAsso, que trata seus dados de pagamento como responsável independente; nunca recebemos seus dados bancários.',
+            'O pagamento é feito no HelloAsso, que trata seus dados de pagamento como responsável independente; para preencher o pagamento, enviamos a ele seu nome, seu e-mail, a referência do pedido e o valor do orçamento. Nunca recebemos seus dados bancários: o HelloAsso só nos confirma que o pagamento foi feito.',
           ],
         },
         { h: 'Transferências para fora da União Europeia', p: ['Nenhuma. As fontes e todos os recursos do site são servidos pelo nosso próprio servidor.'] },

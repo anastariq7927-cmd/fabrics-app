@@ -338,7 +338,23 @@
       "waitingQuote": "Le devis sera publié ici après l’analyse de l’équipe.",
       "rejected": "Cette demande n’a pas été retenue.",
       "needsInfo": "L’équipe a besoin d’une précision : répondez à l’email reçu.",
-      "pickup": "Votre pièce vous attend au FabriCS, Technopôle de Metz."
+      "pickup": "Votre pièce vous attend au FabriCS, Technopôle de Metz.",
+      "paidOnline": "Paiement confirmé par HelloAsso le {{date}}. Merci !",
+      "payRedirecting": "Ouverture de HelloAsso…",
+      "payChecking": "Vérification de votre paiement auprès de HelloAsso…",
+      "payConfirmed": "Paiement confirmé. Merci ! La fabrication peut commencer.",
+      "payProcessing": "HelloAsso n’a pas encore confirmé votre paiement. Cela peut prendre quelques minutes ; cette page sera mise à jour dès sa réception.",
+      "payRecheck": "Vérifier à nouveau",
+      "payFailed": "Le paiement n’a pas abouti. Rien n’a été débité ; vous pouvez réessayer.",
+      "payCancelled": "Paiement annulé. Vous pouvez payer quand vous le souhaitez avec le bouton ci-dessous.",
+      "payErrors": {
+        "generic": "Impossible d’ouvrir le paiement. Réessayez dans un instant.",
+        "payment_unavailable": "Le paiement en ligne est momentanément indisponible.",
+        "not_payable": "Cette demande n’a pas de paiement en attente.",
+        "quote_expired": "Ce devis a expiré. Demandez-en un nouveau à l’équipe en répondant à l’e-mail reçu.",
+        "too_many_attempts": "Trop de tentatives de paiement. Réessayez dans une heure.",
+        "payment_provider_error": "HelloAsso ne répond pas. Réessayez dans un instant."
+      }
     },
     "ribbon": [
       "Envoyée",
@@ -433,7 +449,19 @@
       },
       "details": "Précisions pour le client",
       "confirmReject": "Confirmer le refus",
-      "emailPreview": "Aperçu de l’email envoyé"
+      "emailPreview": "Aperçu de l’email envoyé",
+      "payments": {
+        "title": "Paiements en ligne",
+        "sandbox": "test",
+        "paidOn": "Payé le {{date}} · commande HelloAsso n° {{order}}",
+        "startedOn": "Commencé le {{date}}",
+        "check": "Vérifier sur HelloAsso",
+        "status": {
+          "pending": "En cours",
+          "paid": "Payé",
+          "expired": "Abandonné"
+        }
+      }
     }
   },
   "auth": {

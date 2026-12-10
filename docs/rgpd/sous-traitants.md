@@ -13,7 +13,7 @@ Article 28 du RGPD : chaque prestataire qui traite des données personnelles pou
 
 | Organisme | Rôle | Remarque |
 |---|---|---|
-| HelloAsso | Paiement en ligne des devis et cotisations | Responsable de traitement distinct : la personne paie directement sur HelloAsso, l'association ne reçoit aucune donnée bancaire |
+| HelloAsso | Paiement en ligne des devis (API Checkout) et cotisations | Responsable de traitement distinct : la personne paie directement sur HelloAsso. Le site lui transmet nom, e-mail, référence de la demande et montant pour pré-remplir le paiement ; il ne reçoit en retour que la confirmation (commande, montant, date), aucune donnée bancaire |
 | CentraleSupélec | — | Aucune donnée transmise par le site. Si l'école fournit un jour des listes (membres, cotisants), formaliser l'échange par une convention |
 
 ## Services volontairement non utilisés

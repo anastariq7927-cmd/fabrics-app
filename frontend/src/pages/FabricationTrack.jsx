@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import {
@@ -11,6 +11,9 @@ import {
   faLocationDot,
   faClockRotateLeft,
   faReceipt,
+  faCircleCheck,
+  faHourglassHalf,
+  faRotate,
 } from '@fortawesome/free-solid-svg-icons';
 import { useLang, formatDate } from '../hooks/useLang';
 import { useApi } from '../hooks/useApi';
@@ -40,12 +43,138 @@ function CopyLink() {
   );
 }
 
+// formatDate() takes a calendar day (YYYY-MM-DD); payments come with a timestamp.
+const localDay = (iso) => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+// Pay box of a quoted request. With HelloAsso Checkout configured, "Pay" opens a checkout for the
+// exact quote total; otherwise it falls back to the payment link the team put in the quote.
+function PayPanel({ token, r, lang }) {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  if (r.payment?.status === 'paid')
+    return (
+      <div className="panel pay">
+        <p className="pay__done">
+          <FontAwesomeIcon icon={faCircleCheck} /> {t('fab.track.paidOnline', { date: formatDate(localDay(r.payment.paidAt), lang) })}
+        </p>
+      </div>
+    );
+  if (r.status !== 'quoted') return null;
+
+  const fallback = r.paymentUrl && (
+    <a className={`btn btn--block ${r.payment?.online ? 'btn--ghost' : 'btn--primary'}`} href={r.paymentUrl} target="_blank" rel="noreferrer">
+      <FontAwesomeIcon icon={faLock} />
+      {t('fab.track.pay', { amount: formatEUR(r.quote.total, lang) })}
+    </a>
+  );
+  if (!r.payment?.online) return fallback ? <div className="panel pay">{fallback}<p className="muted tiny center">{t('fab.track.payHint')}</p></div> : null;
+
+  async function pay() {
+    setBusy(true);
+    setError(null);
+    try {
+      const { redirectUrl } = await api.fabrication.pay(token);
+      window.location.assign(redirectUrl);
+    } catch (err) {
+      const code = err.body?.details?.code;
+      setError(t(`fab.track.payErrors.${code}`, { defaultValue: t('fab.track.payErrors.generic') }));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="panel pay">
+      <button type="button" className="btn btn--primary btn--block" onClick={pay} disabled={busy}>
+        <FontAwesomeIcon icon={faLock} />
+        {busy ? t('fab.track.payRedirecting') : t('fab.track.pay', { amount: formatEUR(r.quote.total, lang) })}
+      </button>
+      {error && <div className="alert alert--error">{error}</div>}
+      <p className="muted tiny center">{t('fab.track.payHint')}</p>
+    </div>
+  );
+}
+
+// Back from HelloAsso (?payment=return|back|error): asks the site to check the payment with
+// HelloAsso, shows the outcome, then removes the parameter from the address bar.
+function usePaymentReturn(token, reload) {
+  const [params, setParams] = useSearchParams();
+  const kind = params.get('payment');
+  const [result, setResult] = useState(null); // { kind, paid, pending }
+  const [checking, setChecking] = useState(false);
+
+  const check = async (k) => {
+    setChecking(true);
+    try {
+      const data = await api.fabrication.checkPayment(token);
+      setResult({ kind: k, paid: data.payment?.status === 'paid', pending: data.payment?.status === 'pending' });
+      reload();
+    } catch {
+      setResult({ kind: k, paid: false, pending: true });
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!kind) return;
+    setParams((p) => {
+      const next = new URLSearchParams(p);
+      ['payment', 'checkoutIntentId', 'code', 'orderId', 'error'].forEach((k) => next.delete(k));
+      return next;
+    }, { replace: true });
+    if (kind === 'return') check('return');
+    else setResult({ kind, paid: false, pending: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
+
+  return { result, checking, recheck: () => check('return') };
+}
+
+function PaymentReturnBanner({ result, checking, recheck }) {
+  const { t } = useTranslation();
+  if (checking && !result)
+    return (
+      <div className="alert">
+        <FontAwesomeIcon icon={faHourglassHalf} /> {t('fab.track.payChecking')}
+      </div>
+    );
+  if (!result) return null;
+  if (result.paid)
+    return (
+      <div className="alert alert--success">
+        <FontAwesomeIcon icon={faCircleCheck} /> {t('fab.track.payConfirmed')}
+      </div>
+    );
+  if (result.kind === 'return')
+    return (
+      <div className="alert alert--warn pay-return">
+        <span>
+          <FontAwesomeIcon icon={faHourglassHalf} /> {t('fab.track.payProcessing')}
+        </span>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={recheck} disabled={checking}>
+          <FontAwesomeIcon icon={faRotate} /> {t('fab.track.payRecheck')}
+        </button>
+      </div>
+    );
+  return (
+    <div className={`alert ${result.kind === 'error' ? 'alert--error' : ''}`}>
+      <FontAwesomeIcon icon={faCircleInfo} /> {t(result.kind === 'error' ? 'fab.track.payFailed' : 'fab.track.payCancelled')}
+    </div>
+  );
+}
+
 export default function FabricationTrack() {
   const { t } = useTranslation();
   const { token } = useParams();
   const { lang, to } = useLang();
   const state = useApi((signal) => api.fabrication.track(token, lang, { signal }), [token, lang]);
   const r = state.data;
+  const paymentReturn = usePaymentReturn(token, state.retry);
 
   if (state.error?.status === 404)
     return (
@@ -87,6 +216,8 @@ export default function FabricationTrack() {
                 </div>
                 <CopyLink />
               </header>
+
+              <PaymentReturnBanner {...paymentReturn} />
 
               {r.status === 'needs_info' && (
                 <div className="alert alert--warn">
@@ -164,15 +295,7 @@ export default function FabricationTrack() {
                     )}
                   </div>
 
-                  {r.status === 'quoted' && r.paymentUrl && (
-                    <div className="panel pay">
-                      <a className="btn btn--primary btn--block" href={r.paymentUrl} target="_blank" rel="noreferrer">
-                        <FontAwesomeIcon icon={faLock} />
-                        {t('fab.track.pay', { amount: formatEUR(r.quote.total, lang) })}
-                      </a>
-                      <p className="muted tiny center">{t('fab.track.payHint')}</p>
-                    </div>
-                  )}
+                  <PayPanel token={token} r={r} lang={lang} />
                 </aside>
               </div>
             </div>

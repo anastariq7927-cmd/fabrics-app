@@ -18,6 +18,7 @@ import {
 import { loadCatalog, localizeCatalog } from './catalog.js';
 import { estimate, tierFor, PROFILES, FRAMES } from './pricing.js';
 import { notifyClient, notifyTeam } from './notify.js';
+import { checkRequestPayments, handleNotification, paymentSummary, startCheckout } from './payments.js';
 
 export const MAX_FILE_BYTES = 50 * 1024 * 1024;
 export const BUCKET = FAB_BUCKET;
@@ -233,17 +234,24 @@ publicRouter.post(
   }),
 );
 
+// The request behind a tracking link, or 404 (unknown, expired after closure, or anonymized).
+async function loadTracked(token) {
+  if (!/^[a-f0-9]{48}$/.test(token)) throw new HttpError(404, 'Request not found');
+  const db = supabaseService();
+  const { data: r, error } = await db.from('fab_requests').select('*').eq('tracking_token', token).maybeSingle();
+  if (error) throw error;
+  if (!r) throw new HttpError(404, 'Request not found');
+  const expired = r.closed_at && Date.now() - Date.parse(r.closed_at) > TRACKING_DAYS_AFTER_CLOSURE * 86400000;
+  if (expired || r.anonymized_at) throw new HttpError(404, 'Request not found');
+  return r;
+}
+
 publicRouter.get(
   '/track/:token',
   asyncHandler(async (req, res) => {
-    if (!/^[a-f0-9]{48}$/.test(req.params.token)) throw new HttpError(404, 'Request not found');
     const l = resolveLocale(req.query.locale);
     const db = supabaseService();
-    const { data: r, error } = await db.from('fab_requests').select('*').eq('tracking_token', req.params.token).maybeSingle();
-    if (error) throw error;
-    if (!r) throw new HttpError(404, 'Request not found');
-    const expired = r.closed_at && Date.now() - Date.parse(r.closed_at) > TRACKING_DAYS_AFTER_CLOSURE * 86400000;
-    if (expired || r.anonymized_at) throw new HttpError(404, 'Request not found');
+    const r = await loadTracked(req.params.token);
 
     const { data: events, error: evError } = await db
       .from('fab_request_events')
@@ -277,9 +285,44 @@ publicRouter.get(
       estimate: r.estimate_eur === null ? null : Number(r.estimate_eur),
       quote: r.quote,
       paymentUrl: ['quoted'].includes(r.status) ? r.payment_url : null,
+      payment: await paymentSummary(r.id),
       createdAt: r.created_at,
       updatedAt: r.updated_at,
       events,
     });
+  }),
+);
+
+// "Pay" button: opens a HelloAsso checkout for the exact quote total (the link lives 15 minutes).
+publicRouter.post(
+  '/track/:token/pay',
+  asyncHandler(async (req, res) => {
+    const r = await loadTracked(req.params.token);
+    res.set('Cache-Control', 'no-store');
+    res.json(await startCheckout(r));
+  }),
+);
+
+// Back from HelloAsso: re-reads the pending payments from the HelloAsso API (the redirect itself
+// proves nothing) and answers with the up-to-date payment summary.
+publicRouter.post(
+  '/track/:token/payment/check',
+  asyncHandler(async (req, res) => {
+    const r = await loadTracked(req.params.token);
+    await checkRequestPayments(r.id);
+    const { data: fresh, error } = await supabaseService().from('fab_requests').select('status').eq('id', r.id).single();
+    if (error) throw error;
+    res.set('Cache-Control', 'no-store');
+    res.json({ status: fresh.status, payment: await paymentSummary(r.id) });
+  }),
+);
+
+// HelloAsso notifications (Order / Payment). The body is only a hint of which payment to re-check
+// through the API, so a forged call cannot mark anything as paid. A 500 makes HelloAsso retry.
+publicRouter.post(
+  '/helloasso/notify',
+  asyncHandler(async (req, res) => {
+    const result = await handleNotification(req.body);
+    res.json({ ok: true, result });
   }),
 );

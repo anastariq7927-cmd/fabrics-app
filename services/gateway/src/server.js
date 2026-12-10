@@ -57,11 +57,19 @@ const contactLimiter = limited(15 * 60 * 1000, 5);
 const fabricationLimiter = limited(60 * 60 * 1000, 10);
 
 const captchaLimiter = limited(15 * 60 * 1000, 60);
+// Online payment (HelloAsso): each "Pay" click creates a checkout on HelloAsso; the webhook and the
+// "back from HelloAsso" check each trigger an API lookup.
+const payLimiter = limited(15 * 60 * 1000, 20);
+const paymentCheckLimiter = limited(15 * 60 * 1000, 60);
+const notifyLimiter = limited(60 * 1000, 120);
 
 app.use('/api/captcha', captchaLimiter, captchaRouter);
 app.use('/api/content', proxy(CONTENT_URL));
 app.post('/api/contact', contactLimiter, requireCaptcha, proxy(CONTACT_URL, () => '/messages'));
 app.post('/api/fabrication/requests', fabricationLimiter, requireCaptcha);
+app.post('/api/fabrication/track/:token/pay', payLimiter);
+app.post('/api/fabrication/track/:token/payment/check', paymentCheckLimiter);
+app.post('/api/fabrication/helloasso/notify', notifyLimiter);
 app.use('/api/fabrication', proxy(FABRICATION_URL));
 app.get('/api/auth/me', requireUser, (req, res) => res.json(req.user));
 app.use('/api/admin/fabrication', requireAdmin, proxy(FABRICATION_URL, (path) => `/admin${path}`));

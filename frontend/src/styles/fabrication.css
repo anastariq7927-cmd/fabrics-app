@@ -1208,3 +1208,70 @@ strong.estimate__amount--muted {
     opacity: 0;
   }
 }
+
+/* ---------- Online payment (HelloAsso) ---------- */
+.pay__done {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--success);
+  font-weight: 600;
+}
+.pay .alert {
+  margin-top: 12px;
+}
+.pay-return {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.payments {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.payments__item {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+.payments__item > div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.payments__item--paid {
+  border-left-color: var(--success);
+}
+.payments__item--pending {
+  border-left-color: var(--warning);
+}
+.payments__status {
+  font: 600 11px/1.4 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.payments__status--paid {
+  color: var(--success);
+}
+.payments__status--pending {
+  color: var(--warning);
+}
+.payments__sandbox {
+  padding: 1px 6px;
+  border: 1px dashed var(--warning);
+  border-radius: var(--radius-sm);
+  color: var(--warning);
+  font: 600 10px/1.5 var(--font-mono);
+  text-transform: uppercase;
+}
