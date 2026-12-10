@@ -8,6 +8,8 @@
 //   HELLOASSO_ORG_SLUG       e.g. fabrics-metz (from the association's HelloAsso URL)
 //   HELLOASSO_API_URL        optional override of the API host (tests)
 
+// An unreachable HelloAsso must not keep the payer waiting long (the page then offers the quote link).
+const TIMEOUT_MS = 8000;
 const DEFAULT_HOSTS = { sandbox: 'https://api.helloasso-sandbox.com', production: 'https://api.helloasso.com' };
 
 export class HelloAssoError extends Error {
@@ -48,7 +50,7 @@ async function requestToken(config, form) {
     method: 'POST',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams(form),
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const body = await res.json().catch(() => null);
   if (!res.ok || !body?.access_token) throw new HelloAssoError(res.status, 'HelloAsso authentication failed', body);
@@ -94,7 +96,7 @@ async function call(config, method, path, body, retried = false) {
     method,
     headers: { authorization: `Bearer ${access}`, ...(body ? { 'content-type': 'application/json' } : {}) },
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(15000),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   // A token revoked on HelloAsso's side: get a fresh one once.
   if (res.status === 401 && !retried) {

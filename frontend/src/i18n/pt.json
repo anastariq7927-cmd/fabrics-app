@@ -354,7 +354,8 @@
         "quote_expired": "Este orçamento expirou. Peça um novo à equipe respondendo ao e-mail que você recebeu.",
         "too_many_attempts": "Muitas tentativas de pagamento. Tente de novo daqui a uma hora.",
         "payment_provider_error": "O HelloAsso não respondeu. Tente de novo em instantes."
-      }
+      },
+      "payFallback": "Você também pode pagar pela página da associação no HelloAsso:"
     },
     "ribbon": [
       "Enviado",

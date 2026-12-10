@@ -54,7 +54,7 @@ const localDay = (iso) => {
 function PayPanel({ token, r, lang }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(null); // { message, code }
 
   if (r.payment?.status === 'paid')
     return (
@@ -82,7 +82,7 @@ function PayPanel({ token, r, lang }) {
       window.location.assign(redirectUrl);
     } catch (err) {
       const code = err.body?.details?.code;
-      setError(t(`fab.track.payErrors.${code}`, { defaultValue: t('fab.track.payErrors.generic') }));
+      setError({ code, message: t(`fab.track.payErrors.${code}`, { defaultValue: t('fab.track.payErrors.generic') }) });
       setBusy(false);
     }
   }
@@ -93,7 +93,14 @@ function PayPanel({ token, r, lang }) {
         <FontAwesomeIcon icon={faLock} />
         {busy ? t('fab.track.payRedirecting') : t('fab.track.pay', { amount: formatEUR(r.quote.total, lang) })}
       </button>
-      {error && <div className="alert alert--error">{error}</div>}
+      {error && <div className="alert alert--error">{error.message}</div>}
+      {/* HelloAsso unreachable or not set up: the link the team put in the quote still works. */}
+      {error && r.paymentUrl && !['quote_expired', 'not_payable'].includes(error.code) && (
+        <div className="pay__fallback">
+          <p className="muted small">{t('fab.track.payFallback')}</p>
+          {fallback}
+        </div>
+      )}
       <p className="muted tiny center">{t('fab.track.payHint')}</p>
     </div>
   );

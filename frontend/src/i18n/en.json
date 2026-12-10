@@ -354,7 +354,8 @@
         "quote_expired": "This quote has expired. Ask the team for a new one by replying to the e-mail you received.",
         "too_many_attempts": "Too many payment attempts. Please try again in an hour.",
         "payment_provider_error": "HelloAsso is not responding. Please try again shortly."
-      }
+      },
+      "payFallback": "You can also pay on the association’s HelloAsso page:"
     },
     "ribbon": [
       "Sent",

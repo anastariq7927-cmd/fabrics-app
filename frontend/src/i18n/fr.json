@@ -354,7 +354,8 @@
         "quote_expired": "Ce devis a expiré. Demandez-en un nouveau à l’équipe en répondant à l’e-mail reçu.",
         "too_many_attempts": "Trop de tentatives de paiement. Réessayez dans une heure.",
         "payment_provider_error": "HelloAsso ne répond pas. Réessayez dans un instant."
-      }
+      },
+      "payFallback": "Vous pouvez aussi payer sur la page de l’association sur HelloAsso :"
     },
     "ribbon": [
       "Envoyée",

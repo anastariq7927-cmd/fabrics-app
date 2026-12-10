@@ -1275,3 +1275,9 @@ strong.estimate__amount--muted {
   font: 600 10px/1.5 var(--font-mono);
   text-transform: uppercase;
 }
+
+.pay__fallback {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
