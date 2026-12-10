@@ -18,6 +18,7 @@ Navegador ──HTTP──▶ gateway :4000 ──HTTP──▶ content :4001 �
 | `services/content` | 4001 | Intenções (serviços), actualités, projetos, parceiros; CRUD admin de actualités e caixa de mensagens |
 | `services/contact` | 4002 | Recebe o formulário "Rejoindre", grava em `contact_messages` e pede ao serviço de email para avisar a equipe |
 | `services/email` | 4003 | **Único** ponto que fala SMTP (nodemailer). Interno, protegido por `INTERNAL_TOKEN` |
+| `services/team` | 4005 | Área interna (`/interne`): equipe, kanban de tarefas, compras e orçamentos, ideias e calendário |
 | `services/fabrication` | 4004 | Pedidos de fabricação (impressão 3D, laser, CAD, eletrônica): upload para o Storage, estimativa, acompanhamento por token, triagem e orçamento da equipe |
 | `packages/shared` | – | Clientes Supabase, validação zod, `createService()` (health + tratamento de erros) |
 
@@ -29,6 +30,7 @@ Rotas públicas da API (via gateway):
 - `POST /api/contact`: `{ name, email, intention, message, locale }`
 - `GET /api/fabrication/catalog?locale=`, `POST /api/fabrication/requests` (multipart: `data` em JSON + `file`), `GET /api/fabrication/track/:token`
 - `GET /api/auth/me`, `/api/admin/*` e `/api/admin/fabrication/*` (exigem `Authorization: Bearer <jwt>`)
+- `/api/team/*` (exige o JWT de um membro da equipe interna)
 
 ## Módulo de fabricação
 
@@ -45,6 +47,20 @@ O layout segue as telas do Stitch, mas com o design do site.
 - **Preço:** fica em `services/fabrication/src/pricing.js` (testado com `npm test`). Materiais, preços e descontos estão nas tabelas `fab_materials` e `fab_settings`. **Os preços do seed são provisórios: ajuste antes de abrir ao público.**
 - **Pagamento:** a equipe cola o link HelloAsso no orçamento e marca o pedido como pago manualmente.
 - **Arquivos:** ficam no bucket privado `fab-files`, com limite de 50 MB. Só o serviço e os admins conseguem lê-los.
+
+## Área interna (`/interne`)
+
+Espaço de trabalho dos membros principais da associação, em fr/en/pt, pensado para computador e celular (no celular as seções ficam numa barra embaixo).
+
+- **Acesso:** só quem está em `team_members`. É separado do admin do site: ser membro não dá acesso ao `/admin`, e vice-versa. Na migration, os admins atuais entram como **responsáveis** (`manager`) para poder convidar os outros.
+- **Equipe** (`/interne/equipe`): membros com login e outras pessoas sem login, que podem ser responsáveis por tarefas e compras. Responsáveis convidam por email, mudam papéis e removem membros; a equipe nunca fica sem responsável (trigger no banco).
+- **Convite:** se a pessoa não tem conta, o Supabase manda o email de convite; o link abre `/interne` e pede para escolher a senha. O login também tem "esqueci minha senha".
+  - No painel do Supabase, em *Authentication → URL Configuration*, a URL `PUBLIC_SITE_URL/interne` precisa estar nas *Redirect URLs*.
+  - Sem SMTP próprio configurado no Supabase Auth, o envio de emails de autenticação é bem limitado por hora.
+- **Tarefas** (`/interne/taches`): kanban A fazer → Em andamento → Em revisão → Feito, com arrastar e soltar (`@dnd-kit`; no celular, segure o cartão para arrastar) ou o seletor de coluna no detalhe. Cada tarefa tem responsáveis, prioridade, etiquetas, início e prazo, checklist, comentários e histórico. Filtros por pessoa, etiqueta, prioridade e atrasadas; tarefas feitas podem ser arquivadas.
+- **Compras** (`/interne/achats`): item, quantidade, preço, total, fornecedor, link, quem pediu, orçamento, observações e ligação opcional com uma tarefa ou um pedido de fabricação (pela referência `FAB-…`). Fluxo Pedido → Aprovado → Comprado → Reembolsado (ou Recusado): só responsáveis aprovam, recusam e reembolsam; qualquer membro marca um item aprovado como comprado. Quem decidiu e quando fica registrado por um trigger. Orçamentos mostram gasto, aprovado e saldo.
+- **Ideias** (`/interne/idees`): a lista de coisas que queremos fazer, um voto por membro, ordenada pelos mais votados. Responsáveis aprovam, descartam ou transformam em tarefa (o cartão vai para "A fazer" ligado à ideia).
+- **Calendário** (`/interne/calendrier`): visões de mês, semana e agenda (padrão no celular) com os eventos da equipe (reunião, feira, entrega, outro) e os prazos das tarefas. Sem emails nem integrações externas.
 
 ## Banco de dados
 

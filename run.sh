@@ -69,9 +69,10 @@ if [ "${VITE_DEV_HOST:-}" = "1" ] && [ "$MODE" = "dev" ]; then
   [ -d node_modules ] || npm install --no-audit --no-fund
   ip="$(hostname -I 2>/dev/null | awk '{print $1}')"
   bold "Front em http://${ip:-<ip-da-maquina>}:5173 — lembre de incluir essa origem em CORS_ORIGINS no .env."
-  exec npx concurrently -n gateway,content,contact,email,fab,web -c magenta,cyan,green,yellow,red,blue \
+  exec npx concurrently -n gateway,content,contact,email,fab,team,web -c magenta,cyan,green,yellow,red,white,blue \
     "npm run dev -w services/gateway" "npm run dev -w services/content" "npm run dev -w services/contact" \
-    "npm run dev -w services/email" "npm run dev -w services/fabrication" "npm run dev -w frontend -- --host"
+    "npm run dev -w services/email" "npm run dev -w services/fabrication" "npm run dev -w services/team" \
+    "npm run dev -w frontend -- --host"
 fi
 
 exec bash scripts/start.sh "$MODE"

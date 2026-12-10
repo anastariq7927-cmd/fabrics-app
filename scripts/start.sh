@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Brings up FabriCS locally: the 5 microservices (gateway, content, contact, email, fabrication)
+# Brings up FabriCS locally: the 6 microservices (gateway, content, contact, email, fabrication, team)
 # and the Vite frontend.
 #
 #   bash scripts/start.sh            # dev: everything with hot reload (npm run dev)
@@ -16,7 +16,7 @@ cd "$ROOT"
 MODE="${1:-dev}"
 REQUIRED_VARS=(SUPABASE_URL SUPABASE_PUBLISHABLE_KEY SUPABASE_SERVICE_ROLE_KEY INTERNAL_TOKEN
   VITE_API_URL VITE_SUPABASE_URL VITE_SUPABASE_PUBLISHABLE_KEY)
-PORTS=(4000 4001 4002 4003 4004 5173)
+PORTS=(4000 4001 4002 4003 4004 4005 5173)
 
 bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 ok() { printf '  \033[32m✓\033[0m %s\n' "$*"; }
