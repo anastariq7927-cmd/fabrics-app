@@ -5,7 +5,7 @@
 #
 # The database is a self-hosted Supabase stack on the same server (scripts/deploy.sh supabase).
 # Its API gateway joins the external network "fabrics_net" as supabase-api, so the services
-# that talk to Supabase, and Caddy, join it too.
+# that talk to Supabase (gateway, content, contact, fabrication, team), and Caddy, join it too.
 x-supabase-net: &supabase-net
   networks: [default, supabase]
 
@@ -22,6 +22,9 @@ services:
     <<: *supabase-net
 
   fabrication:
+    <<: *supabase-net
+
+  team:
     <<: *supabase-net
 
   web:

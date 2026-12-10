@@ -11,16 +11,20 @@ import Join from './pages/Join';
 import FabricationTrack from './pages/FabricationTrack';
 import Legal from './pages/Legal';
 import NotFound from './pages/NotFound';
+// Must load before the Supabase client reads (and clears) the invitation link's hash.
+import './lib/authLanding';
 
 // Admin (and the Supabase auth client it needs) is only downloaded when visiting /admin.
 const AdminApp = lazy(() => import('./admin/AdminApp'));
+// The internal team area (tasks, purchases, ideas, calendar) is split out the same way.
+const TeamApp = lazy(() => import('./team/TeamApp'));
 // The request page pulls in three.js for the 3D preview, so it is split out too.
 const Fabrication = lazy(() => import('./pages/Fabrication'));
 
-// The admin has no language prefix: /fr/admin/fabrication → /admin/fabrication.
+// The admin and the team area have no language prefix: /fr/admin/fabrication → /admin/fabrication.
 function AdminRedirect() {
-  const { pathname, search } = useLocation();
-  return <Navigate to={pathname.replace(/^\/[a-z]{2}(?=\/admin)/, '') + search} replace />;
+  const { pathname, search, hash } = useLocation();
+  return <Navigate to={pathname.replace(/^\/[a-z]{2}(?=\/(admin|interne))/, '') + search + hash} replace />;
 }
 
 // A path without a language prefix (/services, /fabrication…) gets the visitor's language.
@@ -49,6 +53,7 @@ const pages = (
     <Route path="mentions-legales" element={<Legal page="notice" />} />
     <Route path="confidentialite" element={<Legal page="privacy" />} />
     <Route path="admin/*" element={<AdminRedirect />} />
+    <Route path="interne/*" element={<AdminRedirect />} />
     <Route path="*" element={<NotFound />} />
   </>
 );
@@ -62,6 +67,14 @@ export default function App() {
         element={
           <Suspense fallback={null}>
             <AdminApp />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/interne/*"
+        element={
+          <Suspense fallback={null}>
+            <TeamApp />
           </Suspense>
         }
       />

@@ -31,7 +31,7 @@
 FabriCS 2.0 se compose de trois blocs, tous exécutés dans des conteneurs Docker sur le même serveur :
 
 1. **Caddy** — unique point d'entrée public (HTTP/HTTPS). Il sert le front-end React compilé et relaie les appels vers l'API.
-2. **Les 5 microservices Node.js** — `gateway`, `content`, `contact`, `email`, `fabrication`.
+2. **Les 6 microservices Node.js** — `gateway`, `content`, `contact`, `email`, `fabrication`, `team` (espace interne `/interne`).
 3. **Supabase auto-hébergé** — PostgreSQL et les services qui l'entourent (authentification, API REST, stockage de fichiers).
 
 > **Pourquoi Supabase auto-hébergé et pas un PostgreSQL seul ?**
@@ -136,7 +136,7 @@ flowchart LR
     s1["deploy.sh setup<br/>Docker sur le serveur"]
     s2["deploy.sh supabase<br/>clés · pile Supabase · migrations"]
     s3["deploy.sh admin<br/>premier administrateur"]
-    s4["deploy.sh<br/>build front · envoi · Caddy + 5 services"]
+    s4["deploy.sh<br/>build front · envoi · Caddy + 6 services"]
 
     dev --> s1 --> s2 --> s3 --> s4
 ```
@@ -188,6 +188,7 @@ Ces valeurs sont des estimations pour une association avec un trafic modéré. �
 | `content` | idem | Actualités, projets, partenaires, messages (admin) | Non |
 | `contact` | idem | Formulaire de contact | Non |
 | `fabrication` | idem | Catalogue, demandes de fabrication, devis, fichiers | Non |
+| `team` | idem | Espace interne de l'équipe (`/interne`) : tâches en kanban, achats et budgets, idées, calendrier, membres | Non |
 | `email` | idem | Envoi SMTP centralisé ; seul service qui détient les identifiants SMTP | Non |
 
 Fichiers concernés : `docker-compose.yml`, `docker-compose.prod.yml`, `deploy/Caddyfile`, `services/Dockerfile`.
@@ -257,7 +258,7 @@ Généré **automatiquement** par `bash scripts/deploy.sh supabase` sur le poste
 | `DASHBOARD_USERNAME` / `DASHBOARD_PASSWORD` | Accès à Studio |
 | `SECRET_KEY_BASE`, `VAULT_ENC_KEY`, `PG_META_CRYPTO_KEY`, … | Clés internes des services Supabase |
 | `SITE_URL`, `SUPABASE_PUBLIC_URL`, `API_EXTERNAL_URL` | Dérivées de `DOMAIN` (`deploy/deploy.env`) |
-| `DISABLE_SIGNUP=true` | Aucune inscription publique : seuls les administrateurs créés par `deploy.sh admin` existent |
+| `DISABLE_SIGNUP=true` | Aucune inscription publique : seuls les comptes créés par `deploy.sh admin` et `deploy.sh team` existent |
 
 ### 7.2 Application FabriCS — `.env.production`
 
@@ -283,6 +284,10 @@ Les variables Supabase sont **remplies automatiquement** par `deploy.sh supabase
 | `DOMAIN` | `<domaine>` | Utilisée par Caddy pour le certificat |
 
 ---
+
+### 7.3 Espace interne (`/interne`) et e-mails d'Auth
+
+L'Auth auto-hébergé n'a pas d'identifiants SMTP (ils restent au service `email`). Les e-mails propres à Supabase — invitation d'un membre depuis `/interne/equipe` et « mot de passe oublié » — ne partent donc pas. Les membres de l'équipe sont créés avec `bash scripts/deploy.sh team email@exemple.org [manager]` ; le mot de passe (12 caractères minimum) est saisi dans le terminal. Les administrateurs existants deviennent responsables de l'équipe à la migration `20261210000007_team.sql`. Pour activer ces e-mails plus tard, renseigner `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_ADMIN_EMAIL` et `SMTP_SENDER_NAME` dans `/opt/supabase/docker/.env`, puis redémarrer la pile Supabase.
 
 ## 8. Intégration avec la base locale
 
@@ -328,6 +333,7 @@ Ensuite, au quotidien :
 | Publier une nouvelle version du code | `bash scripts/deploy.sh` |
 | Appliquer une nouvelle migration | `bash scripts/deploy.sh migrate` |
 | Ajouter un administrateur | `bash scripts/deploy.sh admin email@exemple.org` |
+| Ajouter un membre de l'espace interne (`/interne`) | `bash scripts/deploy.sh team email@exemple.org` (ajouter `manager` pour un responsable) |
 | Mettre à jour Supabase | `bash scripts/deploy.sh supabase update` (après sauvegarde) |
 | État, journaux, arrêt, shell | `bash scripts/deploy.sh status` · `logs [service]` · `down` · `ssh` |
 

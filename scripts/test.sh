@@ -160,7 +160,7 @@ JS
 run_smoke() {
   bold "Smoke tests — API ($API_URL)"
   expect "Health de todos os serviços" 200 GET "$API_URL/health" \
-    "['gateway','content','contact','email','fabrication'].every(k=>b[k]==='ok')"
+    "['gateway','content','contact','email','fabrication','team'].every(k=>b[k]==='ok')"
   expect "Intenções em PT" 200 GET "$API_URL/content/intentions?locale=pt" "b.length===4 && b[0].title==='Construir'"
   expect "Actualités" 200 GET "$API_URL/content/news?locale=fr" "Array.isArray(b)"
   expect "Projeto CShell" 200 GET "$API_URL/content/projects/cshell?locale=en" "b.slug==='cshell' && b.pillars.length>0"
@@ -174,6 +174,11 @@ run_smoke() {
   expect "Admin sem login → 401" 401 GET "$API_URL/admin/news"
   expect "Admin fabricação sem login → 401" 401 GET "$API_URL/admin/fabrication/requests"
   expect "Admin com token falso → 401" 401 GET "$API_URL/admin/fabrication/requests" "" -H "Authorization: Bearer falso"
+  expect "Área interna sem login → 401" 401 GET "$API_URL/team/people"
+  expect "Área interna com token falso → 401" 401 GET "$API_URL/team/me" "" -H "Authorization: Bearer falso"
+  for path in tasks purchases budgets ideas "calendar?from=2026-01-01&to=2026-01-31"; do
+    expect "Área interna /$path sem login → 401" 401 GET "$API_URL/team/$path"
+  done
   expect "Contato inválido → 400" 400 POST "$API_URL/contact" "b.details && b.details.email" \
     -H 'content-type: application/json' --data '{"name":"","email":"x","intention":"construire","message":"curta"}'
   expect "Pedido sem consentimento → 400" 400 POST "$API_URL/fabrication/requests" "b.details && b.details.consent" \
@@ -189,7 +194,7 @@ run_smoke() {
   fi
 
   bold "Smoke tests — frontend ($WEB_URL)"
-  for path in / /fr /pt/fabrication /en/services /admin; do
+  for path in / /fr /pt/fabrication /en/services /admin /interne /interne/taches; do
     code="$(curl -s -o "$TMP/page" -w '%{http_code}' --max-time 20 "$WEB_URL$path")"
     if [ "$code" = 200 ] && grep -q 'id="root"' "$TMP/page"; then pass "Página $path"; else failed "Página $path (HTTP $code)"; fi
   done

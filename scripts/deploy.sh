@@ -5,6 +5,7 @@
 #   bash scripts/deploy.sh supabase  # installs/updates the local Supabase stack (PostgreSQL) + migrations
 #   bash scripts/deploy.sh migrate   # applies supabase/migrations to the server's database
 #   bash scripts/deploy.sh admin EMAIL # creates (or promotes) an admin account
+#   bash scripts/deploy.sh team EMAIL [manager] # creates a member of the internal area (/interne)
 #   bash scripts/deploy.sh backup    # installs the daily encrypted off-site backup (restic)
 #   bash scripts/deploy.sh           # build the frontend, upload, (re)start everything, check health
 #   bash scripts/deploy.sh status    # container status on the server
@@ -326,13 +327,15 @@ link_prod_env() {
   ok "$PROD_ENV apontando para o Supabase do servidor"
 }
 
-create_admin() { # create_admin EMAIL — the password is asked here and sent over stdin only
-  local email="${1:-}" password password2 code
-  # Strict pattern: the address ends up in SQL below, so nothing but plain e-mail characters.
-  [[ "$email" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || fail "Uso: bash scripts/deploy.sh admin email@exemplo.com"
+# create_account EMAIL USAGE — creates a confirmed Auth account; the password is asked here and
+# sent over stdin only. Prints the normalised e-mail on stdout (prompts and messages go to stderr).
+create_account() {
+  local email="${1:-}" usage="$2" password password2 code
+  # Strict pattern: the address ends up in SQL afterwards, so nothing but plain e-mail characters.
+  [[ "$email" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || fail "Uso: $usage"
   email="$(printf '%s' "$email" | tr '[:upper:]' '[:lower:]')"
-  read -rsp "  Senha para $email (mín. 12 caracteres): " password && printf '\n'
-  read -rsp "  Repita a senha: " password2 && printf '\n'
+  read -rsp "  Senha para $email (mín. 12 caracteres): " password && printf '\n' >&2
+  read -rsp "  Repita a senha: " password2 && printf '\n' >&2
   [ "$password" = "$password2" ] || fail "As senhas não conferem."
   [ ${#password} -ge 12 ] || fail "Senha curta demais (mínimo 12 caracteres)."
   code="$(EMAIL="$email" PASSWORD="$password" node -e \
@@ -341,15 +344,43 @@ create_admin() { # create_admin EMAIL — the password is asked here and sent ov
       curl -sS -o /dev/null -w '%{http_code}' -X POST http://127.0.0.1:8000/auth/v1/admin/users \
         -H 'Content-Type: application/json' -H \"apikey: \$key\" -H \"Authorization: Bearer \$key\" --data-binary @-")"
   case "$code" in
-    200 | 201) ok "Conta $email criada" ;;
-    422) ok "Conta $email já existia (a senha não foi alterada)" ;;
+    200 | 201) ok "Conta $email criada" >&2 ;;
+    422) ok "Conta $email já existia (a senha não foi alterada)" >&2 ;;
     *) fail "O Auth respondeu HTTP $code ao criar a conta. Veja: bash scripts/deploy.sh ssh → cd $SUPA_DIR && docker compose logs auth" ;;
   esac
+  printf '%s\n' "$email"
+}
+
+create_admin() { # create_admin EMAIL
+  local email
+  email="$(create_account "${1:-}" "bash scripts/deploy.sh admin email@exemplo.com")" || exit 1
   [ "$(db_sql "insert into public.admins (user_id) select id from auth.users where email = '$email' on conflict do nothing;
     select count(*) from public.admins a join auth.users u on u.id = a.user_id where u.email = '$email';" | tail -n1 | tr -d '[:space:]')" = "1" ] ||
     fail "Não consegui registrar $email em public.admins."
   ok "$email é administrador. Entre em $SITE_URL/admin"
   ok "No primeiro acesso, o site pede para configurar a autenticação em dois fatores (app autenticador)."
+}
+
+# create_team_member EMAIL [member|manager] — account + access to the internal area (/interne).
+# The Auth of this server sends no e-mail (no SMTP), so team members are created here instead
+# of with the "invite" button of /interne/equipe.
+create_team_member() {
+  local email role="${2:-member}"
+  [[ "$role" =~ ^(member|manager)$ ]] || fail "Uso: bash scripts/deploy.sh team email@exemplo.com [member|manager]"
+  email="$(create_account "${1:-}" "bash scripts/deploy.sh team email@exemplo.com [member|manager]")" || exit 1
+  # Reuses a card added by name with the same e-mail, else creates one named after the address
+  # (the person renames it in /interne/equipe).
+  [ "$(db_sql "update public.team_people p set user_id = u.id, active = true from auth.users u
+      where u.email = '$email' and lower(p.email) = u.email and p.user_id is null;
+    insert into public.team_people (user_id, name, email)
+      select id, left(split_part(email, '@', 1), 80), email from auth.users where email = '$email'
+      on conflict (user_id) do update set active = true;
+    insert into public.team_members (user_id, person_id, role)
+      select p.user_id, p.id, '$role' from public.team_people p join auth.users u on u.id = p.user_id where u.email = '$email'
+      on conflict (user_id) do update set role = excluded.role;
+    select count(*) from public.team_members m join auth.users u on u.id = m.user_id where u.email = '$email';" | tail -n1 | tr -d '[:space:]')" = "1" ] ||
+    fail "Não consegui registrar $email na equipe."
+  ok "$email faz parte da equipe interna ($role). Entre em $SITE_URL/interne"
 }
 
 # Daily encrypted off-site backup with restic (deploy/backup/fabrics-backup.sh).
@@ -400,6 +431,10 @@ case "$CMD" in
     check_ssh
     create_admin "${2:-}"
     ;;
+  team)
+    check_ssh
+    create_team_member "${2:-}" "${3:-}"
+    ;;
   setup)
     bold "Preparando $TARGET"
     check_ssh
@@ -431,5 +466,5 @@ case "$CMD" in
   logs) remote "cd '$DEPLOY_PATH' && $SUDO $COMPOSE logs -f --tail=100 ${2:-}" ;;
   down) remote "cd '$DEPLOY_PATH' && $SUDO $COMPOSE down" && ok "Site parado no servidor" ;;
   ssh) ssh -t "${SSH_OPTS[@]}" "$TARGET" "cd '$DEPLOY_PATH' 2>/dev/null; exec \$SHELL -l" ;;
-  *) sed -n '2,16p' "$0"; exit 1 ;;
+  *) sed -n '2,17p' "$0"; exit 1 ;;
 esac

@@ -88,4 +88,4 @@ ln -s "$PWD/fabrics" ~/.local/bin/fabrics
 - **`Permission denied`** en lançant `./run.sh` ou `./fabrics` : utilisez `bash run.sh` / `bash fabrics`, ou `chmod +x run.sh fabrics scripts/*.sh`.
 - **`/usr/bin/env: 'bash\r'`** : les fichiers ont des fins de ligne Windows (dossier copié au lieu d'être cloné). Lancez `sed -i 's/\r$//' run.sh fabrics scripts/*.sh .env` puis réessayez.
 - **Vite ne démarre pas / erreur `@rollup/rollup-linux-x64-gnu` ou `esbuild`** : `node_modules` vient d'un autre système. Lancez `./run.sh` (il le réinstalle tout seul) ou `rm -rf node_modules && npm install`.
-- **Ports déjà utilisés (4000–4004, 5173)** : le projet tourne déjà dans un autre terminal ; fermez-le, ou utilisez `./run.sh stop` en mode Docker.
+- **Ports déjà utilisés (4000–4005, 5173)** : le projet tourne déjà dans un autre terminal ; fermez-le, ou utilisez `./run.sh stop` en mode Docker.
