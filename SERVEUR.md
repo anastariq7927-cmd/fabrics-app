@@ -355,6 +355,10 @@ Ensuite, au quotidien :
 
 ## 10. Sauvegardes et restauration
 
+> **État actuel (11/12/2026) :** `deploy/backup/fabrics-backup.sh` est installé sur le serveur (`/usr/local/bin/fabrics-backup.sh`, cron `/etc/cron.d/fabrics-backup` à 3 h 15, journal `/var/log/fabrics-backup.log`). Base + fichiers déposés, chiffrés par restic, 14 sauvegardes quotidiennes. Le dépôt est pour l'instant **local** (`/var/backups/fabrics-restic`) : pour une copie hors site, changer `RESTIC_REPOSITORY` dans `/etc/fabrics-backup.env` (s3: ou sftp:). La clé `/etc/fabrics-backup.key` doit aussi être copiée hors du serveur.
+>
+> Commandes : `sudo fabrics-backup.sh snapshots`, `sudo fabrics-backup.sh check`, `sudo fabrics-backup.sh restore-db ID | docker exec -i supabase-db pg_restore -U postgres -d postgres --clean --if-exists`.
+
 | Quoi | Comment (sur le serveur) | Fréquence | Conservation |
 |---|---|---|---|
 | Base PostgreSQL | voir la commande ci-dessous | Quotidienne (cron, la nuit) | 7 jours + 4 semaines |

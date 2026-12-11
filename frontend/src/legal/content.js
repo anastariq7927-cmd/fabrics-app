@@ -8,18 +8,19 @@ const TODO = '[À COMPLÉTER]';
 export const ORG = {
   name: 'FabriCS',
   // Associations in Moselle are registered under local law (loi de 1908), at the tribunal judiciaire.
-  legalForm: TODO, // e.g. "Association de droit local inscrite au registre des associations du tribunal judiciaire de Metz"
-  registration: TODO, // e.g. "Volume 123, folio 45" and/or SIRET
-  address: TODO, // registered office
-  publicationDirector: TODO, // name and role, e.g. "Jane Doe, présidente"
-  privacyEmail: TODO, // mailbox that receives privacy requests, e.g. "rgpd@…"
+  legalForm: "Association étudiante", // e.g. "Association de droit local inscrite au registre des associations du tribunal judiciaire de Metz"
+  registration: "102 012 879 00015", // e.g. "Volume 123, folio 45" and/or SIRET
+  address: "2 rue Édouard Branly, 57070 Metz", // registered office
+  president: TODO, // nom complet de la présidence de l’association (directrice ou directeur de la publication)
+  siteManager: 'Felipe Fazio da Costa', // responsable du site
+  privacyEmail: "fabrics@rezo-rm.fr", // mailbox that receives privacy requests, e.g. "rgpd@…"
   host: {
-    name: TODO, // company hosting the server
-    address: TODO,
-    phone: TODO,
+    name: "Rézo Metz-Rennes Fédérés", // company hosting the server
+    address: "Avenue de la Boulais, 35510, Cesson-Sévigné",
+    phone: "bureau@rezo-rm.fr", // téléphone de la Rezo, ex. "+33 3 87 00 00 00"
   },
-  emailProvider: TODO, // company that sends our emails (SMTP)
-  updatedAt: '2026-12-06',
+  emailProvider: "Rézo Metz-Rennes Fédérés", // company that sends our emails (SMTP)
+  updatedAt: '2026-12-10',
 };
 
 const o = ORG;
@@ -32,9 +33,9 @@ export const LEGAL = {
       sections: [
         {
           h: 'Éditeur du site',
-          p: [`${o.name}, ${o.legalForm}.`, `Immatriculation : ${o.registration}.`, `Siège : ${o.address}.`, `Contact : ${o.privacyEmail}.`],
+          p: [`${o.name}, ${o.legalForm}.`, `SIRET : ${o.registration}.`, `Siège : ${o.address}.`, `Contact : ${o.privacyEmail}.`],
         },
-        { h: 'Directeur de la publication', p: [o.publicationDirector] },
+        { h: 'Direction de la publication', p: [`Présidence de l’association : ${o.president}.`, `Responsable du site : ${o.siteManager}.`] },
         { h: 'Hébergement', p: [`${o.host.name} — ${o.host.address} — ${o.host.phone}.`] },
         {
           h: 'Propriété intellectuelle',
@@ -83,7 +84,7 @@ export const LEGAL = {
             'Demandes de fabrication : 3 ans après la clôture (livraison ou refus), puis anonymisation à des fins statistiques. Une demande sans activité pendant 1 an est considérée comme close.',
             'Fichiers de conception : 6 mois après la clôture de la demande.',
             'Lien de suivi : désactivé 6 mois après la clôture.',
-            'Sauvegardes (chiffrées, stockées dans l’Union européenne) : 14 jours.',
+            'Sauvegardes (chiffrées, conservées sur notre serveur en France) : 14 jours.',
           ],
         },
         {
@@ -102,7 +103,7 @@ export const LEGAL = {
         {
           h: 'Sécurité',
           p: [
-            'Connexions chiffrées (HTTPS), accès aux données réservé à l’équipe avec double authentification, consultations journalisées, fichiers stockés dans un espace privé et partagés uniquement par liens temporaires, sauvegardes chiffrées hors du serveur.',
+            'Accès aux données réservé à l’équipe avec double authentification, consultations journalisées, fichiers stockés dans un espace privé et partagés uniquement par liens temporaires.',
           ],
         },
       ],
@@ -117,9 +118,9 @@ export const LEGAL = {
       sections: [
         {
           h: 'Publisher',
-          p: [`${o.name}, ${o.legalForm}.`, `Registration: ${o.registration}.`, `Registered office: ${o.address}.`, `Contact: ${o.privacyEmail}.`],
+          p: [`${o.name}, ${o.legalForm}.`, `SIRET: ${o.registration}.`, `Registered office: ${o.address}.`, `Contact: ${o.privacyEmail}.`],
         },
-        { h: 'Publication director', p: [o.publicationDirector] },
+        { h: 'Publication director', p: [`President of the association: ${o.president}.`, `Website manager: ${o.siteManager}.`] },
         { h: 'Hosting', p: [`${o.host.name} — ${o.host.address} — ${o.host.phone}.`] },
         {
           h: 'Intellectual property',
@@ -162,7 +163,7 @@ export const LEGAL = {
             'Fabrication requests: 3 years after closure (delivery or refusal), then anonymised for statistics. A request with no activity for 1 year is considered closed.',
             'Design files: 6 months after the request is closed.',
             'Tracking link: disabled 6 months after closure.',
-            'Backups (encrypted, stored in the European Union): 14 days.',
+            'Backups (encrypted, kept on our server in France): 14 days.',
           ],
         },
         {
@@ -180,7 +181,7 @@ export const LEGAL = {
         },
         {
           h: 'Security',
-          p: ['Encrypted connections (HTTPS), data access restricted to the team with two-factor authentication, access logged, files kept in private storage and shared only through temporary links, encrypted off-site backups.'],
+          p: ['Data access restricted to the team with two-factor authentication, access logged, files kept in private storage and shared only through temporary links.'],
         },
       ],
     },
@@ -194,9 +195,9 @@ export const LEGAL = {
       sections: [
         {
           h: 'Editor do site',
-          p: [`${o.name}, ${o.legalForm}.`, `Registro: ${o.registration}.`, `Sede: ${o.address}.`, `Contato: ${o.privacyEmail}.`],
+          p: [`${o.name}, ${o.legalForm}.`, `SIRET: ${o.registration}.`, `Sede: ${o.address}.`, `Contato: ${o.privacyEmail}.`],
         },
-        { h: 'Diretor de publicação', p: [o.publicationDirector] },
+        { h: 'Direção de publicação', p: [`Presidência da associação: ${o.president}.`, `Responsável pelo site: ${o.siteManager}.`] },
         { h: 'Hospedagem', p: [`${o.host.name} — ${o.host.address} — ${o.host.phone}.`] },
         {
           h: 'Propriedade intelectual',
@@ -239,7 +240,7 @@ export const LEGAL = {
             'Pedidos de fabricação: 3 anos após o encerramento (entrega ou recusa), depois anonimizados para estatísticas. Um pedido sem atividade por 1 ano é considerado encerrado.',
             'Arquivos de projeto: 6 meses após o encerramento do pedido.',
             'Link de acompanhamento: desativado 6 meses após o encerramento.',
-            'Backups (criptografados, guardados na União Europeia): 14 dias.',
+            'Backups (criptografados, guardados no nosso servidor na França): 14 dias.',
           ],
         },
         {
@@ -257,7 +258,7 @@ export const LEGAL = {
         },
         {
           h: 'Segurança',
-          p: ['Conexões criptografadas (HTTPS), acesso aos dados restrito à equipe com autenticação em dois fatores, consultas registradas, arquivos guardados em espaço privado e compartilhados apenas por links temporários, backups criptografados fora do servidor.'],
+          p: ['Acesso aos dados restrito à equipe com autenticação em dois fatores, consultas registradas, arquivos guardados em espaço privado e compartilhados apenas por links temporários.'],
         },
       ],
     },

@@ -42,7 +42,7 @@ case "${1:-backup}" in
     exit 0
     ;;
   restore-db)
-    restic dump "${2:?snapshot id}" /fabrics/db.dump
+    restic dump "${2:?snapshot id}" /fabrics-db.dump
     exit 0
     ;;
   backup) ;;
@@ -58,7 +58,7 @@ restic cat config >/dev/null 2>&1 || { log "initialising $RESTIC_REPOSITORY"; re
 log "database dump"
 # The dump streams straight into restic: it is never written unencrypted on the disk.
 docker exec "$DB_CONTAINER" sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -h localhost -U postgres -Fc postgres' |
-  restic backup --stdin --stdin-filename /fabrics/db.dump --tag fabrics --tag db --host fabrics
+  restic backup --stdin --stdin-filename fabrics-db.dump --tag fabrics --tag db --host fabrics
 
 if [ -d "$STORAGE_DIR" ]; then
   log "uploaded files"
