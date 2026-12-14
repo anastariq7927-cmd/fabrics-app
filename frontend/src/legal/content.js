@@ -11,7 +11,7 @@ export const ORG = {
   legalForm: "Association étudiante", // e.g. "Association de droit local inscrite au registre des associations du tribunal judiciaire de Metz"
   registration: "102 012 879 00015", // e.g. "Volume 123, folio 45" and/or SIRET
   address: "2 rue Édouard Branly, 57070 Metz", // registered office
-  president: TODO, // nom complet de la présidence de l’association (directrice ou directeur de la publication)
+  president: 'Sarah Weindling', // nom complet de la présidence de l’association (directrice ou directeur de la publication)
   siteManager: 'Felipe Fazio da Costa', // responsable du site
   privacyEmail: "fabrics@rezo-rm.fr", // mailbox that receives privacy requests, e.g. "rgpd@…"
   host: {
